@@ -100,6 +100,124 @@ Do ponto de vista de segurança, o aplicativo utiliza tokens JWT para autentica�
 
 Essa separação clara entre interface e lógica de negócio permite que o aplicativo móvel evolua de forma independente, possibilitando futuras melhorias na experiência do usuário sem impacto direto nas regras centrais do sistema.
 
+\subsection {Desenvolvimento Nativo, Híbrido e Multiplataforma}
+O desenvolvimento de aplicações móveis pode seguir diferentes abordagens. No desenvolvimento \textbf{nativo}, cada sistema operacional exige uma base de código própria, escrita com as linguagens e ferramentas oficiais da plataforma (Kotlin ou Java para Android, Swift ou Objective-C para iOS), o que proporciona acesso direto aos recursos do dispositivo, mas duplica o esforço de implementação e manutenção. Como alternativa, \citeonline{biornhansen2018} classificam as abordagens multiplataforma em categorias como aplicações híbridas, que executam conteúdo web dentro de um componente de navegador embutido (\textit{WebView}), aplicações interpretadas e aplicações compiladas de forma cruzada (\textit{cross-compiled}), todas com o objetivo comum de reaproveitar uma única base de código entre diferentes sistemas operacionais.
+
+O Flutter se diferencia das abordagens híbridas por não depender de um navegador embutido nem dos componentes visuais do sistema operacional. Segundo a documentação oficial, o framework "possui suas próprias implementações de cada controle de interface, em vez de delegá-los àqueles fornecidos pelo sistema"{} \cite[tradução nossa]{flutterArch}, desenhando diretamente cada elemento da tela. Dessa forma, a mesma interface é exibida de maneira consistente em Android e iOS, sem as divergências visuais comuns quando cada plataforma utiliza seus próprios componentes.
+
+A escolha da abordagem multiplataforma se justifica pelo contexto do projeto: a equipe é composta por dois integrantes, sendo um deles dedicado majoritariamente ao servidor e à infraestrutura, enquanto a comunidade acadêmica do Câmpus Urutaí utiliza dispositivos de ambos os sistemas operacionais. Manter duas bases de código nativas exigiria duplicar a implementação de cada funcionalidade, o que seria inviável para o prazo e a equipe disponíveis.
+
+\subsection {Flutter e Dart}
+O Flutter é definido por sua documentação como "um kit de ferramentas de interface de usuário multiplataforma, projetado para permitir a reutilização de código entre sistemas operacionais como iOS, Android, web e desktop, permitindo também que as aplicações interajam diretamente com os serviços da plataforma subjacente"{} \cite[tradução nossa]{flutterArch}. Sua arquitetura é organizada em camadas independentes, onde "nenhuma camada possui acesso privilegiado à camada inferior, e cada parte do nível do framework é projetada para ser opcional e substituível"{} \cite[tradução nossa]{flutterArch}. São três as camadas principais:
+
+\begin{enumerate}
+    \item \textbf{\textit{Embedder}}: Camada específica de cada plataforma, que fornece o ponto de entrada da aplicação e coordena o acesso aos serviços do sistema operacional, como superfícies de renderização, acessibilidade, entrada de dados e o laço de eventos \cite{flutterArch};
+    \item \textbf{\textit{Engine}}: Núcleo do Flutter, escrito majoritariamente em C++, responsável pelas primitivas necessárias a todas as aplicações, como a rasterização da interface, o layout de textos e a execução do código Dart \cite{flutterArch};
+    \item \textbf{\textit{Framework}}: Camada escrita em Dart com a qual o desenvolvedor efetivamente interage, que reúne os \textit{widgets}, a animação, os gestos e as bibliotecas de componentes visuais Material e Cupertino \cite{flutterArch}.
+\end{enumerate}
+
+A construção de interfaces no Flutter segue o paradigma declarativo. Conforme \citeonline[tradução nossa]{flutterArch}, trata-se de "um framework de interface reativo e declarativo, no qual o desenvolvedor fornece um mapeamento do estado da aplicação para o estado da interface, e o framework assume a tarefa de atualizar a interface em tempo de execução quando o estado da aplicação muda". Esse mapeamento é comumente expresso pela relação \textit{UI = f(state)}: cada \textit{widget} é uma descrição imutável de parte da interface, e, sempre que o estado muda, o método \textit{build()} é executado novamente para produzir a nova descrição, cabendo ao framework calcular e aplicar somente as diferenças na tela \cite{flutterArch}. No paradigma imperativo, ao contrário, o desenvolvedor precisaria localizar cada componente afetado e alterá-lo manualmente.
+
+A linguagem utilizada pelo Flutter é o Dart, também mantida pela Google. Durante o desenvolvimento, a máquina virtual do Dart oferece um compilador \textit{just-in-time} (JIT) "com recompilação incremental (possibilitando o \textit{hot reload})"{} \cite[tradução nossa]{dartOverview}, recurso que permite visualizar alterações no código em execução sem reiniciar o aplicativo nem perder o estado da tela, o que acelerou o ciclo de ajustes de interface do IF Ride. Para a versão distribuída, o compilador \textit{ahead-of-time} (AOT) do Dart "pode compilar para código de máquina nativo ARM ou x64"{} \cite[tradução nossa]{dartOverview}, eliminando a interpretação em tempo de execução. A linguagem também possui segurança nula (\textit{sound null safety}), em que "valores não podem ser nulos, a menos que se declare que podem"{} \cite[tradução nossa]{dartOverview}, o que move para o momento da compilação uma classe inteira de erros que, de outra forma, só ocorreriam com o aplicativo em uso.
+
+A Tabela~\ref{tab:tecnologias-mobile} apresenta os principais pacotes utilizados no aplicativo, declarados no arquivo de manifesto \textit{pubspec.yaml}, juntamente com a justificativa de cada escolha.
+
+\begin{table}[H]
+  \centering
+  \caption{Principais tecnologias e pacotes do aplicativo móvel}
+  \label{tab:tecnologias-mobile}
+  \small
+  \begin{tabularx}{\textwidth}{|p{3.2cm}|p{3.4cm}|X|}
+    \hline
+    \textbf{Pacote} & \textbf{Finalidade} & \textbf{Justificativa} \\
+    \hline
+    Dart (SDK 3.7) e Flutter & Linguagem e framework de interface & Base de código única para Android e iOS, com compilação AOT e renderização própria. \\
+    \hline
+    get (4.6) & Estado, dependências e rotas & Reúne em uma única biblioteca o gerenciamento de estado reativo, a injeção de dependências e a navegação, reduzindo o código repetitivo. \\
+    \hline
+    http (1.5) & Cliente HTTP & Cliente oficial do ecossistema Dart para o consumo da API REST, com suporte a substituição por um cliente simulado nos testes. \\
+    \hline
+    stomp\_dart\_client (0.4) & Cliente STOMP sobre \textit{WebSocket} & Implementa o protocolo de mensagens utilizado pelo módulo de comunicação do servidor, incluindo reconexão automática. \\
+    \hline
+    flutter\_secure\_storage (9.2) & Armazenamento seguro & Persiste o token de autenticação utilizando os mecanismos de armazenamento seguro de cada sistema operacional. \\
+    \hline
+    intl (0.20) & Internacionalização & Formatação de valores monetários e datas no padrão brasileiro. \\
+    \hline
+    auto\_size\_text (3.0) & Ajuste de texto & Reduz automaticamente o tamanho de textos longos para que caibam em telas pequenas. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\subsection {Arquitetura do Aplicativo}
+A organização do código do aplicativo baseia-se no princípio de separação de responsabilidades, inspirado no padrão \textit{Model-View-Controller} (MVC), no qual os dados da aplicação, sua apresentação e o tratamento das interações do usuário são mantidos em componentes distintos \cite{krasner1988}. No IF Ride, o código-fonte foi dividido nas seguintes camadas:
+
+\begin{enumerate}
+    \item \textbf{Modelos (\textit{models})}: Classes que representam as entidades do domínio, como usuário, carona, veículo, conversa e mensagem. Cada modelo implementa a conversão de e para JSON, espelhando os objetos de transferência de dados definidos pela API, de modo que o restante do aplicativo trabalha com objetos tipados em vez de estruturas genéricas;
+    \item \textbf{Serviços (\textit{services})}: Camada responsável por toda a comunicação com o servidor. Concentra a montagem das URIs, dos cabeçalhos de autenticação, a serialização das requisições e o tratamento dos códigos de resposta HTTP, além da conexão \textit{WebSocket} do módulo de mensagens. As demais camadas não conhecem detalhes do protocolo de comunicação;
+    \item \textbf{Controladores (\textit{controllers})}: Mantêm o estado das funcionalidades que envolvem várias etapas ou que precisam ser compartilhadas entre telas, como a sessão do usuário autenticado, o formulário de criação de caronas em etapas, o cadastro de motorista e a conversa em andamento. Também realizam as validações de interface antes do envio dos dados ao servidor;
+    \item \textbf{Visões (\textit{views})}: Telas e \textit{widgets} reutilizáveis que compõem a interface, responsáveis apenas pela exibição dos dados e pela captura das interações do usuário.
+\end{enumerate}
+
+Essa divisão foi aplicada de forma pragmática: os fluxos de maior complexidade, citados acima, concentram seu estado em controladores, enquanto telas de consulta mais simples, como a listagem de caronas e de conversas, acessam diretamente a camada de serviços e mantêm apenas um estado local por meio de \textit{StatefulWidget}, recurso nativo do Flutter. Com isso, evitou-se a criação de controladores sem responsabilidade real, sem comprometer o isolamento da comunicação com o servidor, que permanece restrita à camada de serviços.
+
+\subsection {Gerenciamento de Estado, Dependências e Rotas}
+Para o gerenciamento de estado foi adotado o GetX, que, conforme sua documentação, "é uma biblioteca poderosa e extraleve para Flutter. Ela combina um gerenciador de estado de alta performance, injeção de dependência inteligente e gerenciamento de rotas de uma forma rápida e prática"{} \cite{getx}. A biblioteca é estruturada em três pilares, todos utilizados no aplicativo:
+
+\begin{enumerate}
+    \item \textbf{Gerenciamento de Estado}: O GetX adota a programação reativa, na qual uma variável se torna observável ao receber o sufixo \textit{.obs}, e os \textit{widgets} que a utilizam, envolvidos pelo componente \textit{Obx}, são atualizados automaticamente quando seu valor muda \cite{getx}. No IF Ride, esse mecanismo controla, por exemplo, a etapa atual do formulário de criação de caronas, o estado de conexão do chat e a lista de mensagens recebidas. Para casos pontuais, também foi utilizado o \textit{GetBuilder}, no qual a atualização da interface ocorre apenas quando o controlador a solicita explicitamente;
+    \item \textbf{Gerenciamento de Dependências}: Os controladores são registrados e recuperados por meio das operações \textit{Get.put} e \textit{Get.find}, sem a necessidade de repassá-los manualmente pela árvore de \textit{widgets}. O controlador de autenticação é registrado como permanente na inicialização do aplicativo, por ser consultado por praticamente todas as telas, enquanto outros controladores são criados apenas quando necessários, como o controlador de veículos, instanciado somente quando um motorista acessa a funcionalidade de oferecer caronas;
+    \item \textbf{Gerenciamento de Rotas}: A navegação entre telas, a exibição de diálogos e de mensagens de retorno ao usuário (\textit{snackbars}) são realizadas pelo GetX sem depender do contexto (\textit{BuildContext}) do Flutter, o que permite que controladores e serviços exibam avisos diretamente, como no caso de sessão expirada.
+\end{enumerate}
+
+Um exemplo da integração desses pilares é o controle de acesso inicial do aplicativo. O estado de autenticação é representado por três valores: carregando, autenticado e não autenticado. Um componente observa esse estado e decide qual tela exibir: um indicador de carregamento enquanto a sessão salva é verificada, a tela principal quando o usuário está autenticado ou a tela de login caso contrário. Como o estado é observável, qualquer alteração na sessão, inclusive um encerramento automático por expiração do token, redireciona o usuário imediatamente, sem que cada tela precise tratar esse caso individualmente.
+
+O GetX foi escolhido em detrimento de alternativas como o Provider ou o padrão BLoC (\textit{Business Logic Component}) por reunir em uma única biblioteca os três aspectos citados, que, nas alternativas, exigiriam a combinação de pacotes distintos, e por demandar menos código estrutural, característica relevante para uma equipe reduzida.
+
+\subsection {Comunicação com o Servidor}
+O aplicativo se comunica com o servidor por dois canais distintos, que correspondem aos dois modelos de comunicação oferecidos pelo \textit{back-end}: a API REST, utilizada nas operações transacionais, e o canal \textit{WebSocket}, utilizado pelo módulo de mensagens.
+
+\subsubsection{Consumo da API REST}
+As requisições à API REST são realizadas com o pacote \textit{http}. Cada serviço do aplicativo agrupa as operações de um recurso da API, como autenticação, caronas, participantes, veículos e solicitações de motorista, e anexa automaticamente o token JWT ao cabeçalho \textit{Authorization} de cada requisição. As respostas em JSON são convertidas nos modelos descritos anteriormente, e as respostas paginadas da API são lidas a partir do campo que contém a lista de resultados. Datas e horários são enviados ao servidor no formato ISO 8601 em UTC e convertidos para o fuso horário local do dispositivo somente no momento da exibição, evitando divergências de horário entre motorista e passageiro. O endereço da API não é fixo no código-fonte, sendo informado no momento da compilação, o que permite gerar versões do aplicativo apontando para o ambiente local de desenvolvimento ou para o ambiente em nuvem sem qualquer alteração no código.
+
+O tratamento de erros foi centralizado para refletir de forma fiel as respostas do servidor. As mensagens de erro enviadas pela API são extraídas do corpo da resposta e exibidas ao usuário, em vez de mensagens genéricas, e alguns códigos de estado recebem tratamento específico:
+
+\begin{enumerate}
+    \item \textbf{401 (\textit{Unauthorized})}: Indica que o token está expirado ou é inválido. Toda resposta com esse código dispara o encerramento automático da sessão e o redirecionamento para a tela de login, com um aviso ao usuário;
+    \item \textbf{403 (\textit{Forbidden})}: É diferenciado em dois casos: quando o e-mail do usuário ainda não foi verificado, situação imposta pelo filtro de segurança do servidor, e quando o usuário não possui o papel necessário para a operação. Cada caso gera uma orientação diferente na interface;
+    \item \textbf{409 (\textit{Conflict})}: Retornado no cadastro quando o e-mail ou o CPF já estão em uso, permitindo indicar ao usuário qual dado está duplicado.
+\end{enumerate}
+
+\subsubsection{Comunicação em Tempo Real}
+O módulo de mensagens utiliza o protocolo STOMP (\textit{Simple Text Oriented Messaging Protocol}) sobre a conexão \textit{WebSocket} disponibilizada pelo servidor. Segundo sua especificação, o STOMP "é um protocolo simples e interoperável, projetado para a troca assíncrona de mensagens entre clientes por meio de servidores intermediários"{} \cite[tradução nossa]{stomp2012}. O protocolo organiza a comunicação em destinos: o quadro \textit{SUBSCRIBE} registra o cliente para receber as mensagens de um destino, e o quadro \textit{SEND} envia uma mensagem a um destino \cite{stomp2012}. No aplicativo, foi utilizado o pacote \textit{stomp\_dart\_client}, e o token JWT é enviado durante o \textit{handshake} da conexão para que o servidor identifique o usuário. Após conectado, o aplicativo se inscreve em uma fila privada do usuário, por onde recebe as mensagens destinadas a ele, e envia suas mensagens a um destino de aplicação do servidor.
+
+Para o funcionamento confiável do chat, algumas estratégias foram implementadas no cliente:
+
+\begin{enumerate}
+    \item \textbf{Histórico e mensagens em tempo real}: Ao abrir uma conversa, o histórico de mensagens é carregado pela API REST, enquanto as novas mensagens chegam pelo canal \textit{WebSocket}. Como as duas fontes podem conter a mesma mensagem, as mensagens são identificadas por seu código único, evitando duplicidade na tela. Além disso, como a fila privada entrega mensagens de todas as conversas do usuário, o aplicativo filtra apenas aquelas pertencentes à conversa aberta;
+    \item \textbf{Confirmação de entrega}: O envio pelo \textit{WebSocket} não retorna um resultado ao remetente. Por isso, o servidor reenvia ao remetente uma cópia de cada mensagem aceita, e o aplicativo considera o envio bem-sucedido somente ao receber essa cópia. Caso ela não chegue em até seis segundos, o usuário é informado de que a mensagem não foi entregue;
+    \item \textbf{Disponibilidade da conversa}: A conversa entre motorista e passageiro é criada pelo servidor de forma assíncrona, após o motorista aceitar o passageiro na carona, e pode ainda não existir no momento em que o chat é aberto. O aplicativo, então, consulta a existência da conversa em até cinco tentativas, com intervalo de 1,5 segundo, antes de indicá-la como indisponível. Quando a carona é finalizada, a conversa é encerrada pelo servidor e o envio de novas mensagens é bloqueado na interface;
+    \item \textbf{Reconexão automática}: Em caso de queda da conexão, como na troca entre rede móvel e Wi-Fi, o cliente tenta restabelecê-la automaticamente a cada cinco segundos, sem intervenção do usuário.
+\end{enumerate}
+
+\subsection {Segurança no Aplicativo}
+Embora as decisões de segurança sejam tomadas pelo servidor, o aplicativo também adota medidas para proteger os dados mantidos no dispositivo e para não exibir permissões que o usuário não possui. O token de autenticação e os dados mínimos da sessão são armazenados com o pacote \textit{flutter\_secure\_storage}, descrito como um \textit{plugin} para "armazenar dados sensíveis de forma segura em formato de chave-valor, utilizando soluções de armazenamento seguro específicas de cada plataforma"{} \cite[tradução nossa]{flutterSecureStorage}: no iOS, os dados são guardados no \textit{Keychain}, e no Android, são cifrados com chaves protegidas pelo próprio sistema operacional \cite{flutterSecureStorage}. Dessa forma, o token não fica exposto em arquivos de preferências comuns, acessíveis em dispositivos comprometidos.
+
+Além do armazenamento, foram implementados os seguintes mecanismos:
+
+\begin{enumerate}
+    \item \textbf{Validação local da expiração do token}: Ao iniciar o aplicativo, antes de reutilizar uma sessão salva, é verificado o campo \textit{exp} do token, que identifica o instante a partir do qual o JWT não deve mais ser aceito \cite{jones2015}. Tokens expirados são descartados e o usuário é direcionado ao login, sem a realização de requisições que seriam rejeitadas;
+    \item \textbf{Isolamento entre sessões}: A cada novo login, os dados do usuário anterior armazenados no dispositivo são removidos antes da gravação da nova sessão, impedindo que nome, identificador ou papel de uma conta sejam exibidos em outra quando o mesmo aparelho é utilizado por mais de uma pessoa;
+    \item \textbf{Verificação do papel junto ao servidor}: O papel do usuário contido no token reflete o momento do login e pode ficar desatualizado, por exemplo, quando um administrador aprova a solicitação de um passageiro para se tornar motorista. Por isso, o aplicativo confirma o papel do usuário junto ao servidor sempre que retorna do segundo plano e antes de liberar a funcionalidade de oferecer caronas, detectando tanto a promoção quanto a revogação do papel de motorista. Essa verificação apenas ajusta a interface: a autorização efetiva continua sendo realizada pelo controle de acesso baseado em papéis do servidor;
+    \item \textbf{Minimização de dados no dispositivo}: Dados pessoais sensíveis, como o número e o código de segurança da CNH informados na solicitação para se tornar motorista, são enviados diretamente ao servidor e não são persistidos no aparelho, em conformidade com o princípio da necessidade da LGPD, que prevê a limitação do tratamento ao mínimo necessário para o alcance de suas finalidades \cite{brasil2018}.
+\end{enumerate}
+
+\subsection {Testes do Aplicativo}
+A documentação do Flutter classifica os testes automatizados em três categorias: o teste de unidade, que "testa uma única função, método ou classe"; o teste de \textit{widget}, que "testa um único \textit{widget}"; e o teste de integração, que "testa um aplicativo completo ou uma grande parte dele"{} \cite[tradução nossa]{flutterTesting}. No IF Ride, foram desenvolvidos testes das duas primeiras categorias, totalizando 151 casos de teste executados com sucesso.
+
+Os testes de unidade verificam a conversão dos modelos a partir das respostas da API, incluindo respostas com campos ausentes, a extração e classificação das mensagens de erro do servidor e as regras do formulário de criação de caronas, como a formatação de horários enviada à API e os limites da quantidade de passageiros.
+
+Os testes de \textit{widget} foram direcionados à responsividade da interface, um dos principais desafios em aplicações móveis devido à variedade de tamanhos de tela. Foram definidos 21 cenários, que abrangem as telas e as principais janelas de diálogo do aplicativo, cada um executado em quatro configurações de dispositivo simuladas: uma tela pequena de 320$\times$568 pixels, uma tela de 360$\times$640 pixels com a fonte do sistema ampliada em 130\%, a mesma tela com o teclado virtual aberto e o dispositivo na orientação horizontal, totalizando 84 testes. Para que os testes não dependam do servidor, as respostas da API são simuladas com dados propositalmente longos, como nomes extensos e descrições de veículos, e o teste falha caso ocorra um estouro de layout (\textit{overflow}), isto é, quando o conteúdo de um componente excede o espaço disponível na tela, indicando o arquivo e a linha do código responsável. Essa abordagem permitiu identificar e corrigir problemas de layout que dificilmente seriam percebidos em testes manuais realizados em um único aparelho.
+
 \section{Procedimentos de Validação}
 
 A validação do sistema foi conduzida por meio da execução de cenários de uso representativos das principais funcionalidades do aplicativo IF Ride. Esses cenários foram definidos a partir dos requisitos funcionais levantados durante a etapa de concepção do projeto, permitindo verificar se o comportamento do sistema atende às regras de negócio estabelecidas.
