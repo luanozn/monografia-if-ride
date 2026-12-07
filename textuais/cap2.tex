@@ -35,7 +35,7 @@ O REST (\textit{Representational State Transfer}) é um estilo arquitetural defi
 \begin{enumerate}
     \item \textbf{Cliente-Servidor e Interface Uniforme}: Os recursos do sistema são identificados por URIs e manipulados por meio de representações em JSON utilizando os verbos HTTP (GET, POST, PUT, PATCH e DELETE). Isso garante interoperabilidade total com o front-end em flutter e angular, permitindo separação das responsabilidades e evolução independente dos componentes;
     \item \textbf{Segurança e Escalabilidade (Stateless)}: O uso de tokens JWT (\textit{JSON Web Token}) em uma arquitetura \textit{stateless} elimina a necessidade de sessões no servidor, permitindo que o sistema escale horizontalmente com facilidade;
-    \item \textbf{Separação de Responsabilidades (Layered System)}: O sistema é projetado em camadas hierárquicas de rede, onde um componente só tem conhecimento da camada adjacente. Os clientes Flutter e Angular somente têm conhecimento da interface de comunicação utilizada (\textit{CloudFront}), que encaminha as requisições ao \textit{Application Load Balancer}, componente este que se comunica diretamente com o servidor, controlando a carga que é imposta a ele e encapsulando as requisições de forma segura.
+    \item \textbf{Separação de Responsabilidades (Layered System)}: O sistema é projetado em camadas hierárquicas de rede, onde um componente só tem conhecimento da camada adjacente. Os clientes Flutter e Angular somente têm conhecimento da interface de comunicação utilizada (\textit{CloudFront}), componente este que se comunica diretamente com o servidor.
 \end{enumerate}
 
 \subsection {Websocket}
