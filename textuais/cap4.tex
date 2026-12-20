@@ -1,15 +1,899 @@
-\chapter{Análise e Projeto do Sistema}
+\chapter{Análise de Projeto e Desenvolvimento}
+\label{desenvolvimento}
 
-Este capítulo detalha a fase de análise e projeto do IF Ride, demonstrando os objetivos estratégicos e metodologia experimental em uma estrutura técnica formalizada. O propósito central desta etapa é delimitar o escopo funcional e as restrições de negócio que asseguram a viabilidade do software proposto.
-
-A estruturação do capítulo é fundamentada na identificação das necessidades dos usuários e nas regras de negócio que regem o compartilhamento de caronas no contexto acadêmico. Para isso, o conteúdo é separado em:
+Este capítulo detalha a fase de análise de projeto do \textit{IF Ride} e o seu desenvolvimento, delimitando o escopo funcional e as restrições de negócio que asseguram a viabilidade do software proposto. A estruturação parte da identificação das necessidades dos usuários e das regras de negócio que regem o compartilhamento de caronas no contexto acadêmico, e organiza-se em quatro eixos:
 
 \begin{itemize}
-    \item \textbf{Levantamento de Requisitos}: Especificação das capacidades funcionais e não funcionais do sistema.
-    \item \textbf{Regras de Negócio}: Formalização das restrições lógicas que garantem a integridade do sistema e independem de tecnologia.
-    \item \textbf{Modelagem do Sistema}: Representação abstrata da solução, incluindo diagramas essenciais e modelagem de dados.
+    \item \textbf{Levantamento de Requisitos}: requisitos não funcionais do sistema (globais) e requisitos funcionais e regras de negócio por módulo.
+    \item \textbf{Modelagem de Dados}: representação abstrata da solução, com o diagrama entidade-relacionamento e a estratégia de proteção de dados em repouso.
+    \item \textbf{Desenvolvimento}: decisões de implementação e desafios técnicos enfrentados, organizados por módulo no servidor e por cliente.
+    \item \textbf{Validação e Resultados}: testes automatizados executados e evidências de atendimento aos requisitos.
 \end{itemize}
+
+A divisão do servidor em módulos segue o estilo monolítico modular adotado no projeto: os módulos compartilham o mesmo processo de aplicação e o mesmo banco de dados, mas mantêm fronteiras claras de responsabilidade, de modo que a evolução de um módulo não exija alteração nos demais. Essa organização é detalhada na Seção~\ref{sec:desenvolvimento-backend}.
 
 \section{Levantamento de Requisitos}
 
-O levantamento de requisitos é a base de todo o desenvolvimento do projeto, sendo a fase de maior importância, visando detalhar desde os casos mais básicos, até as regras mais complexas que devem ser implementadas com o objetivo de garantir o acesso e resolução dos principais problemas que os usuários poderiam enfrentar durante a utilização do IF Ride.
+O levantamento de requisitos é a base de todo o desenvolvimento do projeto. Nesta seção, os requisitos não funcionais são apresentados em uma única tabela, por serem transversais a todos os módulos; os requisitos funcionais e as regras de negócio são apresentados módulo a módulo, com identificadores próprios que permitem rastrear cada capacidade até a sua implementação e os seus testes.
+
+\subsection{Requisitos Não Funcionais do Sistema}
+\label{sec:rnf-sistema}
+
+Os requisitos não funcionais do \textit{IF Ride} são transversais aos módulos e estão consolidados na Tabela~\ref{tab:rnf-sistema}, organizados por atributo de qualidade. Restrições específicas de um único fluxo são tratadas na subseção de regras de negócio do respectivo módulo; decisões de implementação que atendem a cada requisito são descritas na Seção~\ref{sec:desenvolvimento}.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{1.8cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-4.4cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+    \caption{Requisitos não funcionais do sistema}
+    \label{tab:rnf-sistema} \\
+    \hline
+    \textbf{ID} & \textbf{Categoria} & \textbf{Descrição} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{3}{c}{\textbf{Tabela \thetable} -- Requisitos não funcionais do sistema (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Categoria} & \textbf{Descrição} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{3}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{3}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RNF-01 & Segurança & As credenciais dos usuários não podem ser recuperáveis a partir do armazenamento. \\
+    \hline
+    RNF-02 & Segurança & Os dados pessoais identificáveis e sensíveis devem ser protegidos em repouso, de modo que um vazamento do armazenamento não exponha os valores em claro, preservando-se a capacidade de consulta por igualdade quando o domínio exigir. \\
+    \hline
+    RNF-03 & Segurança & Os mecanismos de confirmação de identidade e de troca de credencial devem ser de uso único, com validade limitada e armazenamento irreversível. \\
+    \hline
+    RNF-04 & Segurança & O sistema deve se proteger contra tentativas automatizadas de adivinhação de credenciais, limitando a taxa de requisições por usuário e por origem. \\
+    \hline
+    RNF-05 & Segurança & O sistema não deve revelar, por meio de respostas ou tempos de resposta, a existência de contas cadastradas. \\
+    \hline
+    RNF-06 & Segurança & Toda comunicação externa deve ocorrer por canal cifrado, e a aplicação não deve ser diretamente exposta à internet. \\
+    \hline
+    RNF-07 & LGPD & A exclusão da conta deve anonimizar os dados pessoais do titular, preservando o histórico de interações do sistema. \\
+    \hline
+    RNF-08 & LGPD & A coleta de dados pessoais deve limitar-se ao estritamente necessário às finalidades declaradas. \\
+    \hline
+    RNF-09 & Concorrência & As invariantes do domínio devem ser preservadas mesmo sob requisições simultâneas que disputem o mesmo recurso. \\
+    \hline
+    RNF-10 & Integridade & As operações que alteram mais de um dado relacionado devem ser atômicas. \\
+    \hline
+    RNF-11 & Desempenho & Os efeitos colaterais que não condicionam a resposta ao usuário devem ser processados de forma assíncrona. \\
+    \hline
+    RNF-12 & Interoperabilidade & As respostas do sistema devem seguir semântica padronizada de sucesso e de erro, distinguindo as classes de falha. \\
+    \hline
+    RNF-13 & Manutenibilidade & A interface programática do sistema deve ser versionada e documentada, permitindo evolução controlada. \\
+    \hline
+    RNF-14 & Portabilidade & As configurações sensíveis não devem estar embutidas no código da aplicação. \\
+    \hline
+    RNF-15 & Observabilidade & As ações sensíveis devem ser registradas em trilha de auditoria com identificação do autor e da origem, e o sistema deve permitir verificação externa de sua disponibilidade. \\
+    \hline
+\end{longtable}
+}
+
+\subsection{Requisitos Funcionais e Regras de Negócio por Módulo}
+
+Os requisitos funcionais (RF) descrevem capacidades no nível de funcionalidade, sob a ótica do ator que a executa; as regras de negócio (RN) formalizam invariantes do domínio que independem de tecnologia e que devem ser preservadas em todas as operações. Ambos são agrupados por módulo, refletindo a organização do servidor. Cada RF e cada RN recebem identificador próprio, no formato \texttt{RF-<MÓDULO>-NN} e \texttt{RN-<MÓDULO>-NN}, referenciável nas seções de modelagem, desenvolvimento e validação.
+
+\subsubsection{Módulo de Autenticação}
+\label{sec:mod-autenticacao}
+
+O módulo de autenticação concentra os fluxos de registro, verificação de e-mail, login, recuperação de senha e gestão da própria conta, além da emissão e validação dos tokens que autenticam as requisições às rotas protegidas. É o ponto de entrada do sistema e concentra a aplicação dos princípios de segurança da informação adotados no projeto: hash de senha com derivação lenta, cifra determinística de CPF, tokens de ação com uso único e tempo de vida curto, limitação de taxa por usuário e por IP, e prevenção de enumeração de contas.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-5.6cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+    \caption{Requisitos funcionais do módulo de autenticação}
+    \label{tab:rf-auth} \\
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{3}{c}{\textbf{Tabela \thetable} -- Requisitos funcionais do módulo de autenticação (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{3}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{3}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RF-AUTH-01 & Cadastro de usuário & Permitir o cadastro público de novo usuário com papel inicial de passageiro, condicionado à confirmação do endereço de e-mail. \\
+    \hline
+    RF-AUTH-02 & Verificação de e-mail & Confirmar o endereço de e-mail do titular por meio de link de uso único, com possibilidade de reenvio. \\
+    \hline
+    RF-AUTH-03 & Autenticação & Autenticar o usuário por e-mail e senha, concedendo acesso às funcionalidades compatíveis com o seu papel. \\
+    \hline
+    RF-AUTH-04 & Recuperação de senha & Permitir que o usuário solicite a redefinição de senha por e-mail e conclua a troca da credencial. \\
+    \hline
+    RF-AUTH-05 & Gestão da própria conta & Permitir que o usuário autenticado exclua a própria conta, preservando o histórico de suas interações no sistema. \\
+    \hline
+    RF-AUTH-06 & Consulta administrativa & Permitir que administradores consultem e filtrem os usuários cadastrados por papel e por termo de busca. \\
+    \hline
+\end{longtable}
+}
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.2cm-2\tabcolsep-2\arrayrulewidth\relax}|}
+    \caption{Regras de negócio do módulo de autenticação}
+    \label{tab:rn-auth} \\
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{2}{c}{\textbf{Tabela \thetable} -- Regras de negócio do módulo de autenticação (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{2}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{2}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RN-AUTH-01 & O documento de identidade informado no cadastro deve ser válido segundo as regras oficiais do país. \\
+    \hline
+    RN-AUTH-02 & E-mail e documento de identidade devem ser únicos entre os usuários ativos do sistema. \\
+    \hline
+    RN-AUTH-03 & Um usuário com e-mail não confirmado não pode acessar as funcionalidades protegidas, salvo aquelas necessárias ao próprio fluxo de confirmação. \\
+    \hline
+    RN-AUTH-04 & Usuários com conta excluída não podem autenticar-se. \\
+    \hline
+    RN-AUTH-05 & Não é permitido excluir o último administrador ativo do sistema. \\
+    \hline
+    RN-AUTH-06 & Não é permitido excluir usuário que possua caronas futuras, como motorista ou como passageiro. \\
+    \hline
+    RN-AUTH-07 & A exclusão da conta é lógica e anonimiza os dados pessoais, preservando o histórico de interações. \\
+    \hline
+\end{longtable}
+}
+
+\subsubsection{Módulo de Motorista}
+\label{sec:mod-motorista}
+
+O módulo de motorista gerencia a solicitação de cadastro de um passageiro como condutor, o processo de avaliação pela administração e o perfil de motorista resultante. Como a atividade envolve a condução de terceiros, o módulo concentra as verificações documentais: o número da CNH, a categoria, a validade e o código de segurança do documento.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-5.6cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+    \caption{Requisitos funcionais do módulo de motorista}
+    \label{tab:rf-driver} \\
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{3}{c}{\textbf{Tabela \thetable} -- Requisitos funcionais do módulo de motorista (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{3}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{3}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RF-DRIVER-01 & Solicitação de cadastro & Permitir que um passageiro solicite a sua habilitação como motorista, informando os dados da CNH. \\
+    \hline
+    RF-DRIVER-02 & Acompanhamento & Permitir que o solicitante consulte o status da sua solicitação. \\
+    \hline
+    RF-DRIVER-03 & Avaliação administrativa & Permitir que um administrador aprove ou rejeite uma solicitação, com registro de justificativa na rejeição. \\
+    \hline
+    RF-DRIVER-04 & Consulta de código de segurança & Permitir que um administrador revele, sob auditoria, o código de segurança da CNH de uma solicitação pendente. \\
+    \hline
+\end{longtable}
+}
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.2cm-2\tabcolsep-2\arrayrulewidth\relax}|}
+    \caption{Regras de negócio do módulo de motorista}
+    \label{tab:rn-driver} \\
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{2}{c}{\textbf{Tabela \thetable} -- Regras de negócio do módulo de motorista (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{2}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{2}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RN-DRIVER-01 & Um usuário pode ter no máximo uma solicitação de cadastro de motorista em estado pendente ou aprovado. \\
+    \hline
+    RN-DRIVER-02 & A validade da CNH deve ser posterior à data da solicitação. \\
+    \hline
+    RN-DRIVER-03 & A aprovação de uma solicitação promove o usuário ao papel de motorista e cria o seu perfil de condutor. \\
+    \hline
+    RN-DRIVER-04 & Após a aprovação, o código de segurança da CNH é descartado do armazenamento, em conformidade com o princípio da necessidade. \\
+    \hline
+    RN-DRIVER-05 & O código de segurança da CNH só pode ser revelado a administradores, e toda revelação é registrada em trilha de auditoria. \\
+    \hline
+    RN-DRIVER-06 & A rejeição de uma solicitação exige justificativa textual, que é devolvida ao solicitante. \\
+    \hline
+\end{longtable}
+}
+
+\subsubsection{Módulo de Veículo}
+\label{sec:mod-veiculo}
+
+O módulo de veículo mantém os veículos cadastrados pelos motoristas, que são associados às caronas ofertadas. A placa é o identificador físico do veículo e é protegida em repouso; a unicidade é garantida por motorista, e não globalmente, de modo que o mesmo veículo possa ser compartilhado entre membros de uma mesma família.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-5.6cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+    \caption{Requisitos funcionais do módulo de veículo}
+    \label{tab:rf-vehicle} \\
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{3}{c}{\textbf{Tabela \thetable} -- Requisitos funcionais do módulo de veículo (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{3}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{3}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RF-VEHICLE-01 & Cadastro de veículo & Permitir que um motorista cadastre um veículo, informando modelo, placa, cor e capacidade de passageiros. \\
+    \hline
+    RF-VEHICLE-02 & Consulta de veículos & Permitir que o próprio motorista ou um administrador consulte os veículos de um motorista. \\
+    \hline
+    RF-VEHICLE-03 & Remoção de veículo & Permitir que o motorista remova um dos seus veículos. \\
+    \hline
+\end{longtable}
+}
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.2cm-2\tabcolsep-2\arrayrulewidth\relax}|}
+    \caption{Regras de negócio do módulo de veículo}
+    \label{tab:rn-vehicle} \\
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{2}{c}{\textbf{Tabela \thetable} -- Regras de negócio do módulo de veículo (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{2}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{2}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RN-VEHICLE-01 & A placa é única por motorista, considerando-se a forma normalizada (maiúsculas, sem separadores). \\
+    \hline
+    RN-VEHICLE-02 & Apenas o próprio motorista pode cadastrar e remover os seus veículos. \\
+    \hline
+    RN-VEHICLE-03 & A consulta de veículos é permitida ao próprio motorista e a administradores. \\
+    \hline
+    RN-VEHICLE-04 & A remoção de um veículo é lógica e anonimiza os seus dados, preservando o histórico das caronas que o utilizaram. \\
+    \hline
+\end{longtable}
+}
+
+\subsubsection{Módulo de Carona}
+\label{sec:mod-carona}
+
+O módulo de carona gerencia a oferta de trajetos pelos motoristas, o seu ciclo de vida e a busca por caronas disponíveis. O ciclo de vida da carona envolve transições de estado que condicionam as operações permitidas, e a oferta está sujeita a restrições de agenda que impedem a sobreposição de trajetos.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-5.6cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+    \caption{Requisitos funcionais do módulo de carona}
+    \label{tab:rf-ride} \\
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{3}{c}{\textbf{Tabela \thetable} -- Requisitos funcionais do módulo de carona (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{3}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{3}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RF-RIDE-01 & Oferta de carona & Permitir que um motorista oferte uma carona, informando veículo, origem, destino, horário, vagas, preço e pontos de embarque. \\
+    \hline
+    RF-RIDE-02 & Recorrência & Permitir que a oferta seja marcada como recorrente, com dia da semana e horário de partida, gerando nova oferta automaticamente ao final da carona. \\
+    \hline
+    RF-RIDE-03 & Busca de caronas & Permitir que passageiros busquem caronas disponíveis por origem, destino e data mínima de partida. \\
+    \hline
+    RF-RIDE-04 & Consulta de ofertas & Permitir que o motorista consulte as caronas que ofertou. \\
+    \hline
+    RF-RIDE-05 & Início de carona & Permitir que o motorista inicie uma carona agendada ou lotada, dentro da janela permitida. \\
+    \hline
+    RF-RIDE-06 & Finalização de carona & Permitir que o motorista finalize uma carona em andamento. \\
+    \hline
+    RF-RIDE-07 & Cancelamento de carona & Permitir que o motorista cancele uma carona agendada ou lotada. \\
+    \hline
+    RF-RIDE-08 & Desativação de recorrência & Permitir que o motorista desative a recorrência de uma carona. \\
+    \hline
+\end{longtable}
+}
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.2cm-2\tabcolsep-2\arrayrulewidth\relax}|}
+    \caption{Regras de negócio do módulo de carona}
+    \label{tab:rn-ride} \\
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{2}{c}{\textbf{Tabela \thetable} -- Regras de negócio do módulo de carona (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{2}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{2}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RN-RIDE-01 & O veículo informado deve pertencer ao motorista que oferta a carona. \\
+    \hline
+    RN-RIDE-02 & A data e hora de partida devem estar no futuro. \\
+    \hline
+    RN-RIDE-03 & O número de vagas ofertadas não pode exceder a capacidade do veículo. \\
+    \hline
+    RN-RIDE-04 & O motorista não pode ofertar carona em intervalo inferior a uma hora de outra carona sua em estado ativo. \\
+    \hline
+    RN-RIDE-05 & A oferta recorrente exige dia da semana e horário de partida. \\
+    \hline
+    RN-RIDE-06 & O início da carona é permitido apenas a partir de trinta minutos antes do horário de partida planejado. \\
+    \hline
+    RN-RIDE-07 & O motorista não pode ter duas caronas em andamento simultaneamente. \\
+    \hline
+    RN-RIDE-08 & A finalização exige que a carona esteja em andamento e que o horário de partida já tenha sido atingido. \\
+    \hline
+    RN-RIDE-09 & O cancelamento é permitido apenas em caronas agendadas ou lotadas, nunca em andamento ou finalizadas. \\
+    \hline
+    RN-RIDE-10 & O cancelamento cancela todas as participações ativas e bloqueia o chat da carona para novas mensagens. \\
+    \hline
+    RN-RIDE-11 & A finalização de uma carona recorrente gera automaticamente nova oferta para a semana seguinte, com o total original de vagas. \\
+    \hline
+\end{longtable}
+}
+
+\subsubsection{Módulo de Participação}
+\label{sec:mod-participacao}
+
+O módulo de participação gerencia as solicitações de vaga dos passageiros em caronas ofertadas, o processo de aceite ou rejeição pelo motorista e o cancelamento da participação pelo passageiro. A ocupação de vagas é um recurso concorrente: duas solicitações simultâneas para a última vaga precisam ser resolvidas de modo que apenas uma seja aceita.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-5.6cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+    \caption{Requisitos funcionais do módulo de participação}
+    \label{tab:rf-participant} \\
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{3}{c}{\textbf{Tabela \thetable} -- Requisitos funcionais do módulo de participação (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{3}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{3}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RF-PARTICIPANT-01 & Solicitação de vaga & Permitir que um passageiro solicite uma vaga em uma carona disponível, informando o ponto de embarque quando a carona o exigir. \\
+    \hline
+    RF-PARTICIPANT-02 & Consulta de solicitações & Permitir que o motorista consulte as solicitações de vaga recebidas em uma carona, com filtro por estado. \\
+    \hline
+    RF-PARTICIPANT-03 & Consulta de participações & Permitir que o passageiro consulte as suas participações em caronas. \\
+    \hline
+    RF-PARTICIPANT-04 & Aceite de passageiro & Permitir que o motorista aceite uma solicitação de vaga. \\
+    \hline
+    RF-PARTICIPANT-05 & Rejeição de passageiro & Permitir que o motorista rejeite uma solicitação de vaga. \\
+    \hline
+    RF-PARTICIPANT-06 & Cancelamento de participação & Permitir que o passageiro cancele uma participação antes do início da carona. \\
+    \hline
+\end{longtable}
+}
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.2cm-2\tabcolsep-2\arrayrulewidth\relax}|}
+    \caption{Regras de negócio do módulo de participação}
+    \label{tab:rn-participant} \\
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{2}{c}{\textbf{Tabela \thetable} -- Regras de negócio do módulo de participação (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{2}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{2}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RN-PARTICIPANT-01 & A carona deve estar agendada e possuir vaga disponível para receber solicitações. \\
+    \hline
+    RN-PARTICIPANT-02 & O passageiro não pode ter duas solicitações ativas (pendente ou aceita) para a mesma carona. \\
+    \hline
+    RN-PARTICIPANT-03 & O motorista não pode solicitar vaga na própria carona. \\
+    \hline
+    RN-PARTICIPANT-04 & O passageiro não pode ter outra carona aceita em intervalo inferior a uma hora da carona pretendida. \\
+    \hline
+    RN-PARTICIPANT-05 & Quando a carona define pontos de embarque, o ponto informado deve estar entre eles; quando não define, o campo é opcional. \\
+    \hline
+    RN-PARTICIPANT-06 & O aceite de uma solicitação ocupa uma vaga; quando a última vaga é ocupada, a carona muda para o estado de lotada. \\
+    \hline
+    RN-PARTICIPANT-07 & O cancelamento de uma participação aceita devolve a vaga; quando a carona estava lotada, ela retorna ao estado agendada. \\
+    \hline
+    RN-PARTICIPANT-08 & O aceite de uma solicitação cancela automaticamente outras solicitações pendentes do mesmo passageiro em caronas com horário conflitante. \\
+    \hline
+    RN-PARTICIPANT-09 & O aceite de uma solicitação cria a sala de chat entre motorista e passageiro. \\
+    \hline
+\end{longtable}
+}
+
+\subsubsection{Módulo de Comunicação}
+\label{sec:mod-comunicacao}
+
+O módulo de comunicação provê o chat entre motorista e passageiro de uma carona, em tempo real, sem exposição de dados de contato. As conversas são criadas no aceite do passageiro e bloqueadas quando a carona é finalizada ou cancelada.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-5.6cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+    \caption{Requisitos funcionais do módulo de comunicação}
+    \label{tab:rf-chat} \\
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{3}{c}{\textbf{Tabela \thetable} -- Requisitos funcionais do módulo de comunicação (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{3}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{3}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RF-CHAT-01 & Troca de mensagens & Permitir a troca de mensagens em tempo real entre motorista e passageiro de uma carona, sem exposição de dados de contato. \\
+    \hline
+    RF-CHAT-02 & Histórico & Permitir a consulta ao histórico de mensagens de uma conversa. \\
+    \hline
+    RF-CHAT-03 & Lista de conversas & Permitir a consulta às conversas do usuário, com o contador de mensagens não lidas. \\
+    \hline
+    RF-CHAT-04 & Encerramento & Bloquear novas mensagens em conversas de caronas finalizadas ou canceladas. \\
+    \hline
+\end{longtable}
+}
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.2cm-2\tabcolsep-2\arrayrulewidth\relax}|}
+    \caption{Regras de negócio do módulo de comunicação}
+    \label{tab:rn-chat} \\
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{2}{c}{\textbf{Tabela \thetable} -- Regras de negócio do módulo de comunicação (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{2}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{2}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RN-CHAT-01 & Uma conversa só existe entre o motorista e um passageiro aceito na mesma carona. \\
+    \hline
+    RN-CHAT-02 & As mensagens são cifradas em repouso, preservando a confidencialidade do conteúdo. \\
+    \hline
+    RN-CHAT-03 & Um usuário não pode acessar o conteúdo de uma conversa da qual não participa. \\
+    \hline
+    RN-CHAT-04 & A conversa é bloqueada quando a carona é finalizada ou cancelada, impedindo novas mensagens. \\
+    \hline
+\end{longtable}
+}
+
+\subsubsection{Módulo de Administração}
+\label{sec:mod-administracao}
+
+O módulo de administração gerencia os próprios administradores do sistema, que são o papel de maior privilégio. A criação, a promoção e a exclusão de administradores são operações sensíveis, sujeitas a invariantes que garantem a existência de ao menos um administrador ativo.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-5.6cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+    \caption{Requisitos funcionais do módulo de administração}
+    \label{tab:rf-admin} \\
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{3}{c}{\textbf{Tabela \thetable} -- Requisitos funcionais do módulo de administração (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{3}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{3}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RF-ADMIN-01 & Cadastro de administrador & Permitir que um administrador cadastre um novo administrador diretamente. \\
+    \hline
+    RF-ADMIN-02 & Promoção & Permitir que um administrador promova um usuário existente a administrador. \\
+    \hline
+    RF-ADMIN-03 & Listagem & Permitir que administradores consultem e filtrem os administradores cadastrados. \\
+    \hline
+    RF-ADMIN-04 & Exclusão & Permitir que um administrador exclua outro administrador, respeitada a invariante de existência. \\
+    \hline
+\end{longtable}
+}
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.2cm-2\tabcolsep-2\arrayrulewidth\relax}|}
+    \caption{Regras de negócio do módulo de administração}
+    \label{tab:rn-admin} \\
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{2}{c}{\textbf{Tabela \thetable} -- Regras de negócio do módulo de administração (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{2}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{2}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RN-ADMIN-01 & Apenas administradores podem gerenciar administradores. \\
+    \hline
+    RN-ADMIN-02 & Um administrador não pode excluir a própria conta pelo fluxo administrativo. \\
+    \hline
+    RN-ADMIN-03 & Não é permitido excluir o último administrador ativo do sistema. \\
+    \hline
+    RN-ADMIN-04 & A promoção de um usuário que já é administrador é idempotente. \\
+    \hline
+    RN-ADMIN-05 & O novo administrador criado diretamente recebe senha aleatória e deve usar o fluxo de recuperação de senha para estabelecer a própria credencial. \\
+    \hline
+\end{longtable}
+}
+
+\subsubsection{Módulo de Auditoria}
+\label{sec:mod-auditoria}
+
+O módulo de auditoria mantém a trilha das ações sensíveis do sistema, com identificação do autor, do alvo e da origem da requisição. A origem (endereço IP) é protegida em repouso, e os registros não podem ser alterados nem excluídos pela aplicação.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-5.6cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+    \caption{Requisitos funcionais do módulo de auditoria}
+    \label{tab:rf-audit} \\
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{3}{c}{\textbf{Tabela \thetable} -- Requisitos funcionais do módulo de auditoria (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Funcionalidade} & \textbf{Descrição} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{3}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{3}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RF-AUDIT-01 & Registro de ação sensível & Registrar em trilha de auditoria as ações sensíveis do sistema, com identificação do autor, do alvo e da origem. \\
+    \hline
+    RF-AUDIT-02 & Consulta de trilha & Permitir que administradores consultem a trilha de auditoria. \\
+    \hline
+\end{longtable}
+}
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.2cm-2\tabcolsep-2\arrayrulewidth\relax}|}
+    \caption{Regras de negócio do módulo de auditoria}
+    \label{tab:rn-audit} \\
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endfirsthead
+
+    \multicolumn{2}{c}{\textbf{Tabela \thetable} -- Regras de negócio do módulo de auditoria (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{2}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+
+    \hline
+    \multicolumn{2}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    RN-AUDIT-01 & O endereço IP registrado em auditoria é protegido em repouso, não sendo exposto em claro no armazenamento. \\
+    \hline
+    RN-AUDIT-02 & Os registros de auditoria não podem ser alterados nem excluídos pela aplicação. \\
+    \hline
+    RN-AUDIT-03 & Toda ação administrativa e toda revelação de dado sensível é registrada em auditoria. \\
+    \hline
+    RN-AUDIT-04 & O autor da ação é sempre identificado no registro de auditoria. \\
+    \hline
+\end{longtable}
+}
+
+\section{Modelagem de Dados}
+\label{sec:modelagem-dados}
+
+A modelagem de dados do \textit{IF Ride} é apresentada de forma unificada, porque as entidades de domínio se relacionam entre si por chaves estrangeiras que atravessam os módulos. O diagrama entidade-relacionamento (DER) da Figura~\ref{fig:der} representa o modelo completo; a Tabela~\ref{tab:dicionario-dados} resume as tabelas e os seus propósitos; a Tabela~\ref{tab:campos-protegidos} relaciona os campos protegidos em repouso e a estratégia adotada para cada um.
+
+\begin{figure}[H]
+    \centering
+    \caption{Diagrama entidade-relacionamento do \textit{IF Ride}}
+    \includegraphics[width=\textwidth]{figuras/diagramas/der/der.png}
+    \label{fig:der}
+    \fonte{Elaboração própria (2026).}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Tabelas do modelo de dados}
+    \label{tab:dicionario-dados}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Tabela} & \textbf{Propósito} \\
+        \hline
+        \texttt{users} & Contas de usuário (passageiros, motoristas e administradores), com CPF cifrado e senha em hash. \\
+        \hline
+        \texttt{tokens} & Tokens de ação de uso único (verificação de e-mail e troca de senha), armazenados em hash. \\
+        \hline
+        \texttt{driver\_applications} & Solicitações de cadastro de motorista, com CNH e código de segurança protegidos. \\
+        \hline
+        \texttt{drivers} & Perfis de motorista aprovados, vinculados a um usuário. \\
+        \hline
+        \texttt{vehicles} & Veículos dos motoristas, com placa cifrada e unicidade por motorista. \\
+        \hline
+        \texttt{rides} & Caronas ofertadas, com origem, destino, horário, preço, estado e pontos de embarque. \\
+        \hline
+        \texttt{ride\_pickup\_points} & Pontos de embarque associados a uma carona, na ordem de parada. \\
+        \hline
+        \texttt{ride\_participants} & Solicitações de vaga dos passageiros, com estado, ponto de embarque e horário da solicitação. \\
+        \hline
+        \texttt{conversations} & Salas de chat entre motorista e passageiro de uma carona. \\
+        \hline
+        \texttt{chat\_messages} & Mensagens trocadas em uma conversa, com conteúdo cifrado. \\
+        \hline
+        \texttt{audit\_logs} & Trilha de auditoria de ações sensíveis, com IP de origem cifrado. \\
+        \hline
+    \end{tabularx}
+    \fonte{Elaboração própria (2026).}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \caption{Campos protegidos em repouso e estratégia de proteção}
+    \label{tab:campos-protegidos}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Campo} & \textbf{Estratégia} & \textbf{Justificativa} \\
+        \hline
+        Senha do usuário & Hash com derivação lenta e \textit{salt} & Credencial não pode ser recuperável a partir do armazenamento (RNF-01). \\
+        \hline
+        CPF & Cifra determinística autenticada & Identificador privado, sujeito a busca por igualdade para validação de unicidade (RNF-02). \\
+        \hline
+        Número da CNH & Cifra determinística autenticada & Identificador privado, sujeito a busca por igualdade para validação de unicidade (RNF-02). \\
+        \hline
+        Código de segurança da CNH & Cifra autenticada & Dado sensível, sem necessidade de busca por igualdade; descartado após a aprovação (RN-DRIVER-04). \\
+        \hline
+        Placa do veículo & Cifra determinística autenticada & Identificador privado vinculado ao usuário; unicidade por motorista (RN-VEHICLE-01). \\
+        \hline
+        Pontos de embarque & Cifra determinística autenticada & Localização específica vinculada a pessoa e horário; exibição restrita (RNF-02). \\
+        \hline
+        Mensagens do chat & Cifra autenticada & Conteúdo privado, sem necessidade de busca por igualdade (RN-CHAT-02). \\
+        \hline
+        IP de auditoria & Cifra determinística autenticada & Dado pessoal de origem, protegido em repouso (RN-AUDIT-01). \\
+        \hline
+    \end{tabularx}
+    \fonte{Elaboração própria (2026).}
+\end{table}
+
+A origem e o destino das caronas permanecem em claro por exigência de busca textual por prefixo na listagem de caronas (RF-RIDE-03); nome e e-mail permanecem em claro por serem exibidos a todos os usuários e por serem usados como identificador de login. A decisão de cifra é, portanto, seletiva e guiada pelo critério de que se cifra todo campo privado cuja consulta é por igualdade ou cuja exibição é restrita, mantendo-se em claro o campo que exige busca não determinística ou que é exibido irrestritamente.
+
+\section{Desenvolvimento}
+\label{sec:desenvolvimento}
+
+\subsection{Visão Geral do Back-End}
+\label{sec:desenvolvimento-backend}
+
+O \textit{back-end} do \textit{IF Ride} foi implementado em Java com o framework Spring Boot, em estilo monolítico modular. Esta subseção descreve as decisões transversais a todos os módulos; as subseções seguintes detalham, módulo a módulo, os desafios de implementação e as decisões de projeto.
+
+As decisões transversais adotadas são:
+
+\begin{itemize}
+    \item \textbf{Autenticação por token}: as requisições são autenticadas por meio de um token assinado com HMAC-SHA256, com validade limitada, emitido no login e validado em filtro de segurança antes do processamento nos controladores. O detalhamento do fluxo de autenticação está na Subseção~\ref{sec:dev-auth}.
+    \item \textbf{Controle de acesso baseado em papéis}: os papéis são hierárquicos, de modo que um administrador herda as permissões de motorista e passageiro; a autorização é verificada por anotação de segurança em cada endpoint, de modo que a violação de papel retorna erro de autorização antes da execução do controlador.
+    \item \textbf{Tratamento centralizado de erros}: as exceções de domínio são mapeadas para códigos de resposta padronizados (Tabela~\ref{tab:rnf-sistema}, RNF-12), com corpo de erro contendo mensagem, código e detalhes opcionais.
+    \item \textbf{Limitação de taxa}: os endpoints sensíveis são protegidos por limitador de taxa em memória, com chaves derivadas do identificador do usuário e do endereço de origem.
+    \item \textbf{Transacionalidade}: operações que alteram mais de um dado relacionado são executadas em transação única, com uso de bloqueio pessimista na validação de invariantes que envolvem recursos compartilhados.
+    \item \textbf{Documentação da API}: a API é versionada e documentada em OpenAPI/Swagger, o que permite evolução controlada do contrato (RNF-13).
+    \item \textbf{Configuração externalizada}: as configurações sensíveis residem em variáveis de ambiente e serviço de segredos, sem valores fixos no código (RNF-14).
+\end{itemize}
+
+\subsection{Módulo de Autenticação}
+\label{sec:dev-auth}
+
+O módulo de autenticação concentra as decisões de segurança mais sensíveis do sistema. O hash de senha adota função de derivação lenta com \textit{salt} único, de modo que o custo de verificação seja compatível com o uso legítimo e proibitivo para tentativas em massa. O CPF é persistido com cifra determinística autenticada, que preserva a consulta por igualdade necessária à validação de unicidade e à detecção de cadastros duplicados.
+
+Os tokens de ação (verificação de e-mail e troca de senha) são gerados com entropia elevada, armazenados em forma irreversível e consumidos em uso único, com validade limitada. A abstração \texttt{TokenManager} concentra a geração, a validação, a expiração e a limitação de tentativas, de modo que os dois serviços de token a reutilizam sem duplicação.
+
+O desafio de concorrência mais relevante do módulo é a exclusão de administradores. Dois administradores que tentem se excluir simultaneamente poderiam, sem controle, violar a invariante de que ao menos um administrador permanece ativo (RN-AUTH-05). A solução adotada é o bloqueio pessimista dos registros de administrador durante a validação, o que serializa as transações concorrentes e preserva a invariante. A exclusão de contas com caronas futuras (RN-AUTH-06) é validada antes da exclusão, com consulta às participações e às caronas ativas do usuário.
+
+A anonimização na exclusão lógica (RN-AUTH-07) substitui os dados pessoais por valores inócuos antes da exclusão, preservando a integridade referencial dos históricos. O envio de e-mail é realizado de forma assíncrona, por meio de evento publicado após o commit da transação, de modo que a resposta ao usuário não aguarda o serviço de e-mail (RNF-11). O endpoint de saúde expõe a disponibilidade da aplicação para a esteira de implantação (RNF-15).
+
+\subsection{Demais Módulos do Back-End}
+\label{sec:dev-modulos}
+
+As subseções seguintes seguem o mesmo padrão: para cada módulo, descrevem-se as decisões de projeto e os desafios de implementação que não são evidentes a partir dos requisitos e das regras de negócio. Recomenda-se manter, para cada módulo, entre um e três parágrafos, focados em:
+
+\begin{itemize}
+    \item \textbf{Motorista}: validação documental da CNH, descarte do código de segurança após a aprovação e auditoria da revelação do código.
+    \item \textbf{Veículo}: normalização da placa antes da cifra, unicidade por motorista e anonimização na remoção.
+    \item \textbf{Carona}: máquina de estados do ciclo de vida, validação de sobreposição de agenda e geração automática da carona recorrente.
+    \item \textbf{Participação}: resolução de concorrência na ocupação da última vaga, cancelamento automático de solicitações conflitantes e criação da sala de chat no aceite.
+    \item \textbf{Comunicação}: protocolo de mensageria sobre o canal persistente, confirmação de entrega e reconexão automática.
+    \item \textbf{Administração}: invariante do último administrador, idempotência da promoção e senha aleatória no cadastro direto.
+    \item \textbf{Auditoria}: cifra do IP de origem, imutabilidade dos registros e integração com os demais módulos.
+\end{itemize}
+
+\subsection{Aplicativo Móvel}
+\label{sec:dev-mobile}
+
+O aplicativo móvel foi desenvolvido em Flutter, com organização em camadas de modelo, serviço, controlador e visão. As decisões de projeto e os desafios de implementação do aplicativo são apresentados por jornada do usuário (acesso e cadastro; busca e solicitação de caronas; área do motorista; comunicação), referenciando o Capítulo~\ref{metodologia} para a descrição da pilha tecnológica.
+
+\subsection{Painel Administrativo Web}
+\label{sec:dev-web}
+
+O painel administrativo web foi desenvolvido em Angular e cobre os fluxos administrativos do sistema: aprovação e rejeição de solicitações de motorista e gestão de administradores. As decisões de projeto e os desafios de implementação do painel são apresentados por fluxo administrativo.
+
+\subsection{Infraestrutura e Implantação}
+\label{sec:dev-infra}
+
+A infraestrutura em nuvem e a esteira de integração e implantação contínuas são apresentadas de forma consolidada, descrevendo o provisionamento dos recursos, a configuração da esteira e o processo de implantação por versão.
+
+\section{Validação e Resultados}
+\label{sec:validacao}
+
+\subsection{Testes do Servidor}
+\label{sec:validacao-backend}
+
+Os testes automatizados do servidor compreendem testes unitários e testes de integração. Os testes unitários verificam as regras de negócio de cada módulo isoladamente; os testes de integração exercitam os fluxos de ponta a ponta contra um banco de dados real, com verificação de respostas HTTP, persistência e eventos assíncronos.
+
+\subsection{Testes do Aplicativo Móvel}
+\label{sec:validacao-mobile}
+
+Os testes do aplicativo móvel compreendem testes de unidade e testes de \textit{widget} em múltiplas configurações de tela, com verificação de responsividade e de conversão de dados entre o aplicativo e a API.
