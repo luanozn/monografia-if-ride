@@ -5,24 +5,30 @@ Este capítulo descreve os procedimentos técnicos e metodológicos adotados par
 
 \section{Natureza e abordagem de pesquisa}
 
-A presente pesquisa classifica-se, quanto à natureza, como \textbf{aplicada}, pois tem como objetivo auxiliar na resolução de um problema específico --- o deslocamento entre as cidades vizinhas e o Câmpus Urutaí --- por meio da tecnologia. Segundo \citeonline{prodanov2013}, a pesquisa aplicada visa gerar conhecimentos de aplicação prática dirigidos à solução de problemas concretos, enquanto \citeonline{gil2008} destaca que esse tipo de investigação contribui diretamente para a melhoria de processos, produtos e práticas.
-Quanto aos objetivos, caracteriza-se como \textbf{descritiva}, uma vez que busca observar, registrar e analisar as características do fenômeno estudado sem a manipulação controlada de variáveis independentes. Conforme \citeonline{gil2008}, a pesquisa descritiva tem como propósito primordial a descrição das características de determinada população ou fenômeno, bem como o estabelecimento de relações entre variáveis. Essa classificação é coerente com a natureza deste trabalho, que não envolve grupos de controle ou tratamento, mas sim o desenvolvimento e a validação de um artefato de software por meio de testes de integração automatizados e inspeção arquitetural.
-Quanto à \textbf{abordagem}, a pesquisa é de cunho \textbf{qualitativo}, pois a avaliação do sistema não se baseia em mensuração estatística de variáveis, mas na verificação da aderência entre os requisitos funcionais e não funcionais definidos e o comportamento observado do artefato. \citeonline{wazlawick2009} observa que, na Ciência da Computação, é comum que pesquisas de desenvolvimento de sistemas adotem abordagens qualitativas, centradas na análise da construção e da validação do artefato em si.
+A presente pesquisa classifica-se, quanto à natureza, como aplicada, pois tem como objetivo auxiliar na resolução de um problema específico --- o deslocamento entre as cidades vizinhas e o Câmpus Urutaí --- por meio da tecnologia. Segundo \citeonline{prodanov2013}, a pesquisa aplicada visa gerar conhecimentos de aplicação prática dirigidos à solução de problemas concretos, enquanto \citeonline{gil2008} destaca que esse tipo de investigação contribui diretamente para a melhoria de processos, produtos e práticas.
+
+Quanto aos objetivos, caracteriza-se como descritiva, uma vez que busca observar, registrar e analisar as características do fenômeno estudado sem a manipulação controlada de variáveis independentes. Conforme \citeonline{gil2008}, a pesquisa descritiva tem como propósito primordial a descrição das características de determinada população ou fenômeno, bem como o estabelecimento de relações entre variáveis. Essa classificação é coerente com a natureza deste trabalho, que não envolve grupos de controle ou tratamento, mas sim o desenvolvimento e a validação de um artefato de software por meio de testes de integração automatizados e inspeção arquitetural.
+
+Quanto à abordagem, a pesquisa é de cunho qualitativo, pois a avaliação do sistema não se baseia em mensuração estatística de variáveis, mas na verificação da aderência entre os requisitos funcionais e não funcionais definidos e o comportamento observado do artefato. \citeonline{wazlawick2009} observa que, na Ciência da Computação, é comum que pesquisas de desenvolvimento de sistemas adotem abordagens qualitativas, centradas na análise da construção e da validação do artefato em si.
 
 \section{Estratégia de desenvolvimento}
 
 O desenvolvimento do \textit{IF Ride} foi conduzido por meio de uma estratégia ágil, caracterizada pela entrega incremental e iterativa de funcionalidades. O trabalho foi organizado em ciclos curtos, nos quais as tarefas eram priorizadas de acordo com sua sensibilidade para o funcionamento do aplicativo.
+
 A cada ciclo, foram definidos \textit{Minimum Viable Products} (MVP), ou seja, o mínimo produto viável para a entrega de cada funcionalidade proposta. A partir desses MVPs, tornou-se possível refinar os requisitos, incorporar detalhes e evoluir as implementações de forma controlada. Essa abordagem está alinhada com os princípios descritos por \citeonline{humble2010}, para quem a entrega incremental e o feedback rápido reduzem o risco de falhas e favorecem a construção de software de maior qualidade.
 
 \section{Arquitetura do Sistema}
 
 O \textit{IF Ride} adota o modelo de arquitetura cliente-servidor, no qual as responsabilidades são separadas entre os clientes, responsáveis pela interação com o usuário, e o servidor, responsável pela lógica de negócio e pela persistência dos dados. Essa separação favorece o desacoplamento entre a interface e o domínio da aplicação, facilitando a manutenção e a evolução independente de cada camada.
+
 De forma mais específica, a topologia do sistema é composta por dois clientes heterogêneos --- o aplicativo móvel, desenvolvido em Flutter, e o painel administrativo web, desenvolvido em Angular --- que consomem uma API REST \textit{stateless} e um canal WebSocket mantido pelo servidor. A comunicação síncrona (requisições HTTP) é utilizada para operações de consulta e persistência, enquanto o canal WebSocket, operando com o protocolo STOMP, é empregado para a troca de mensagens em tempo real. O servidor, por sua vez, é responsável por autenticação, autorização, regras de negócio e acesso ao banco de dados PostgreSQL.
+
 As seções seguintes detalham a pilha tecnológica e as escolhas arquiteturais que sustentam essa topologia.
 
 \section{Tecnologias e Ferramentas Utilizadas}
 
 O desenvolvimento do \textit{IF Ride} empregou tecnologias consolidadas e amplamente adotadas em sistemas de informação, selecionadas com base em critérios como maturidade, escalabilidade, suporte da comunidade e aderência aos requisitos do projeto.
+
 Para o desenvolvimento do \textit{back-end}, foi adotada a linguagem Java, com o framework Spring Boot, voltado à construção de aplicações web e APIs RESTful. A persistência dos dados foi realizada por meio do sistema gerenciador de banco de dados relacional PostgreSQL, escolhido por sua confiabilidade e compatibilidade com ambientes de computação em nuvem.
 
 O \textit{front-end} móvel foi desenvolvido com o framework Flutter, que possibilita a criação de aplicações multiplataforma a partir de uma única base de código, favorecendo a padronização visual e funcional entre diferentes dispositivos. O painel administrativo web, por sua vez, foi implementado com o framework Angular, que oferece estrutura robusta para aplicações de página única (\textit{Single Page Applications} -- SPA) e favorece a organização modular do código.
@@ -36,11 +42,13 @@ A arquitetura do servidor foi implementada em Java utilizando o framework Spring
 \subsection{Representational State Transfer (REST) no sistema}
 
 A API do \textit{IF Ride} foi implementada em Java com o framework Spring Boot seguindo o estilo arquitetural REST \cite{fielding2000}, cujos fundamentos foram apresentados no Capítulo 2. Os recursos são expostos em URIs versionadas sob o prefixo \texttt{/v1}, com representações em JSON e uso dos métodos HTTP para operações de consulta e persistência.
+
 A autenticação é baseada em tokens JWT \cite{jones2015}, enviados no cabeçalho \textit{Authorization}. Essa escolha mantém a API \textit{stateless}, dispensando sessões no servidor e favorecendo a escalabilidade horizontal. Os clientes --- aplicativo Flutter e painel Angular --- comunicam-se exclusivamente com a interface de borda (\textit{CloudFront}), que encaminha o tráfego ao servidor localizado em sub-rede privada. As respostas paginadas seguem o padrão do Spring Data, e os erros retornam mensagens padronizadas consumidas pela interface dos clientes.
 
 \subsection{WebSocket e STOMP no sistema}
 
 O módulo de comunicação em tempo real do \textit{IF Ride} opera sobre \textit{WebSocket} \cite{fette2011} como um canal paralelo à API REST, conforme a fundamentação apresentada no Capítulo 2. Essa separação foi adotada porque as operações transacionais em REST não atendem de forma eficiente à entrega imediata de mensagens entre passageiro e motorista, que exige comunicação bidirecional com baixa latência \cite{fielding2000}.
+
 Sobre o canal \textit{WebSocket}, foi adotado o protocolo STOMP \cite{stomp2012} para padronizar o envio e a assinatura de mensagens por destinos. No servidor Spring, a configuração utiliza um \textit{SimpleBroker} com os prefixos \texttt{/topic} e \texttt{/queue}, além do prefixo de aplicação \texttt{/app}. O endpoint de conexão é exposto em \texttt{/ws}, protegido por um interceptador de \textit{handshake} que valida o token JWT e associa a identidade do usuário à sessão; um interceptador no canal de entrada (\textit{client inbound channel}) transfere a autenticação para o \textit{Principal} do STOMP antes do processamento das mensagens. Para manter as conexões ativas e detectar quedas, o broker foi configurado com \textit{heartbeats} de 10 segundos, apoiado por um \textit{ThreadPoolTaskScheduler} dedicado.
 
 \subsection{Mecanismos de Segurança}
@@ -48,27 +56,29 @@ Sobre o canal \textit{WebSocket}, foi adotado o protocolo STOMP \cite{stomp2012}
 Como o sistema proposto lida com dados pessoais, dentre eles, número de documentos (CPF e CNH), números de segurança, entre outros dados da comunidade estudantil e dos servidores do Instituto, o servidor incorpora camadas de controle de acesso, criptografia e mitigação de abusos para assegurar a integridade, disponibilidade e o sigilo das informações. Esses mecanismos foram projetados em conformidade com as diretrizes da Lei Geral de Proteção de Dados (LGPD) \citeonline{brasil2018}. Os principais mecanismos implementados são:
 
 \begin{enumerate}
-    \item \textbf{RBAC (Controle de Acesso Baseado em Papéis) Hierárquico}: O sistema possui três papéis distintos, que funcionam hierarquicamente, onde o papel mais baixo é o que possui menos privilégios (Passageiro), o intermediário (Motorista) já possui um pouco mais de responsabilidades, podendo gerenciar o ciclo de vida das caronas, e o papel mais elevado (Administrador), que possui dentre suas responsabilidades, sendo a principal, avaliar e aprovar novos motoristas. Cada um dos papéis herda todos os anteriores, o que permite com que um motorista possa solicitar caronas (papel do passageiro) e um administrador possa ofertar caronas (papel do motorista).
+    \item \textbf{RBAC (Controle de Acesso Baseado em Papéis) Hierárquico}: O sistema possui três papéis distintos, que funcionam hierarquicamente, onde o papel mais baixo é o que possui menos privilégios (Passageiro), o intermediário (Motorista) já possui um pouco mais de responsabilidades, podendo gerenciar o ciclo de vida das caronas, e o papel mais elevado (Administrador), que possui dentre suas responsabilidades, sendo a principal, avaliar e aprovar novos motoristas. Cada um dos papéis herda todos os anteriores, o que permite com que um motorista possa solicitar caronas (papel do passageiro) e um administrador possa visualizar o ciclo de vida das caronas (papel do motorista).
     \item \textbf{Mitigação de abusos}: Para mitigação de abusos, como ataques de força bruta, tentativas excessivas de acesso ou reenvio de e-mail, o sistema adota uma abordagem de \textit{Rate Limiting}. O sistema controla a quantidade de requisições permitidas em um intervalo de tempo, permitindo pequenos picos de acesso, mas bloqueando o uso excessivo. São implementadas restrições por usuário, utilizando o identificador único, ou por endereço de IP (com limites bem maiores), que, quando ultrapassadas, fazem as requisições subsequentes retornarem falharem. Essa abordagem está alinhada com as recomendações do NIST SP 800-63B-4, que aponta o controle de taxa como uma defesa essencial contra ataques automatizados de adivinhação de senhas \cite[seção 3.2.2]{nist2025}.
     \item \textbf{Verificação obrigatória do endereço de e-mail}: Todos os usuários, ao se cadastrarem, deverão receber um e-mail de confirmação da caixa de correio eletrônico que utilizaram como identificador durante o cadastro. Existe um filtro de segurança aplicado que valida todas as requisições (com exceções em algumas rotas que não precisam de autenticação, como \textit{login} e registro), e automaticamente retorna um erro de autorização caso o endereço de e-mail do requerente ainda não tenha sido verificado, antes mesmo de iniciar o processamento no \textit{controller} especificado na URI.
     \item \textbf{Hashing}: Senhas e tokens de uso único (confirmação de e-mail e troca de senha) foram armazenados como \textit{hash}, e não cifrados. Assim, mesmo que um atacante obtenha o banco de dados, a derivação lenta com \textit{salt} mitiga ataques de força bruta. Para senhas, utilizou-se uma função de derivação lenta com salt \cite[seção 3.1.1.2]{nist2025}, já para tokens, que naturalmente já possuem alta entropia por serem gerados no formato UUID V4 aleatoriamente, apenas o hash SHA-256 foi armazenado.
     \item \textbf{Criptografia em Repouso}: Para reduzir a superfície de exposição dos dados dos usuários, para as informações pessoais, tais como números de documentos e mensagens do sistema de comunicação, foram utilizados dois modelos de criptografia, que atendem a critérios diferentes:
     \begin{itemize}
-        \item \textbf{Criptografia Determinística}: Foi utilizado o algoritmo AES-SIV (Synthetic Initialization Vector), que criptografa de forma autenticada garantindo integridade e autenticidade, detectando qualquer adulteração do texto cifrado (protegendo principalmente contra ataques de modificação bit a bit). Gera um vetor de inicialização sintético para cada texto plano, garantindo que um mesmo texto sempre vá gerar o mesmo texto cifrado \cite[p.~8, 15]{harkins2008}, o que possibilita buscas de igualdade e indexação única no banco de dados.
-        \item \textbf{Criptografia Randomizada}: Foi utilizado o algoritmo AES-GCM (Galois/Counter Mode), que realiza a criptografia de forma também autenticada \cite[p.~1]{mcgrew2004}, mas neste caso, o mesmo texto plano não corresponde a um único texto cifrado. Este algoritmo criptográfico foi utilizado em dados mais críticos da aplicação, onde a necessidade de mitigar vazamento de padrões e análise de frequência era mais importante que a necessidade de busca por igualdade e indexação.
+        \item \textbf{Criptografia Determinística}: Foi utilizado o algoritmo AES-SIV (\textit{Synthetic Initialization Vector}), que criptografa de forma autenticada garantindo integridade e autenticidade, detectando qualquer adulteração do texto cifrado. Este algoritmo criptográfico tem seu funcionamento baseado na geração de um vetor de inicialização sintético a partir do próprio texto plano, garantindo que um mesmo texto plano sempre vá gerar o mesmo texto cifrado \cite[p.~8, 15]{harkins2008}, o que possibilita buscas de igualdade e indexação única no banco de dados.
+        \item \textbf{Criptografia Randomizada}: Foi utilizado o algoritmo AES-GCM (\textit{Galois/Counter Mode}), que realiza a criptografia também de forma autenticada \cite[p.~1]{mcgrew2004}. Neste caso, o vetor de inicialização deve ser único para cada operação, de modo que um mesmo texto plano não corresponde a um único texto cifrado. Este algoritmo criptográfico foi utilizado em dados mais críticos da aplicação, onde a necessidade de mitigar vazamento de padrões e a análise de frequência era mais importante que a necessidade de busca por igualdade e indexação.
     \end{itemize}
 \end{enumerate}
 
 \subsection{Infraestrutura em Nuvem}
 
 A arquitetura desenvolvida tem como infraestrutura de implantação a AWS (\textit{Amazon Web Services}), que se trata de uma provedora de infraestrutura e serviços de computação em nuvem pública, que, segundo a definição de \cite[p.~3, tradução nossa]{mellAndGrance2011}: é aquela em que ``A infraestrutura em nuvem é provisionada para uso aberto do público geral. [...] Ela existe nas instalações do provedor em nuvem''. O provisionamento em nuvem promove o desacoplamento entre a aplicação e o hardware subjacente \cite{mellAndGrance2011}, modelo no qual o contratante não é responsável pela estrutura física. Essa abordagem reduz o custo inicial derivado da aquisição da infraestrutura e hospedagem do serviço em um servidor local.
+
 A Figura~\ref{fig:arquitetura} apresenta o diagrama da arquitetura proposta, evidenciando a interação entre os principais componentes da solução.
 
 \begin{figure}[H]
     \centering
     \caption{Diagrama da arquitetura da aplicação em nuvem}
-    \includegraphics[width=0.9\textwidth]{figuras/diagramas/arquitetura/arquitetura.png}
+    \includegraphics[width=0.9\textwidth]{figuras/diagramas/arquitetura/arquitetura.jpeg}
     \label{fig:arquitetura}
+
     \fonte{Elaboração própria}
 \end{figure}
 
@@ -80,9 +90,13 @@ Para o desenvolvimento do serviço em estudo, foram utilizados diversos serviço
     \item \textbf{Pública}: Permite todo tipo de tráfego, tanto de entrada quanto de saída aos componentes da sub-rede.
 \end{enumerate}
 
-Como porta de entrada da comunicação entre os clientes e o servidor, foi utilizado o CloudFront, que provê HTTPS sem configurações adicionais, utilizado para receber as requisições HTTP e WebSocket dos clientes. Localiza-se fora da VPC por ser uma rede de distribuição de conteúdos gerenciada na borda da AWS, podendo redirecionar o tráfego para redes privadas através do VPC Origins \cite{desardaEAvula2024}, que, por sua vez, é utilizado para mediar a comunicação entre o cliente e o servidor, possibilitando a comunicação entre o CloudFront e o servidor. O Elastic Compute Cloud (EC2) é o serviço de computação em nuvem que provê processamento seguro e isolado, e também elasticidade através de servidores virtuais que podem sofrer escalabilidade horizontal ou vertical. Localiza-se dentro da VPC em sub-rede Privada com Saída para possibilitar o tráfego de saída para a internet, não bloqueando configurações da instância, tais como download de dependências, pull de imagens docker do ECR e comunicação com outros serviços da AWS, como SSM e SES. Tal comunicação só é possível devido à Instância NAT, que provê conversão de endereços de rede e permite tráfego de saída por estar localizada na sub-rede pública. Optou-se pela Instância NAT em detrimento do serviço gerenciado NAT Gateway devido às restrições orçamentárias do projeto; embora demande maior esforço de configuração inicial, essa alternativa reduz os custos operacionais em um cenário no qual as contas utilizadas não eram elegíveis ao plano gratuito (\textit{Free Tier}) da provedora, exigindo que os custos da infraestrutura fossem custeados diretamente pelos autores.
-Como sistema de gerenciamento de banco de dados relacionais, foi utilizado o Relational Database Service (RDS), serviço que permite escalabilidade e custo sob demanda \cite{awsRds}. O banco de dados principal da aplicação é hospedado e gerenciado por este serviço, que está localizado dentro da VPC em sub-rede Privada e Isolada, com o objetivo de isolar todo possível contato com a internet, contribuindo para seu isolamento e uma maior segurança contra acessos indevidos. Na arquitetura proposta, a única comunicação com o RDS é feita pelo servidor hospedado na instância EC2, seguindo o princípio de menor privilégio \cite{Saltzer1975}.
-Outros serviços AWS também foram utilizados, como o Amazon SES para disparo de e-mails, Amazon Secrets Manager para gestão de segredos de acesso ao banco de dados, Elastic Container Registry (ECR) para armazenamento das imagens docker da aplicação geradas em tempo de deploy, Amazon Identity and Access Management (IAM) para gestão de permissões e OpenID Connect (OIDC) da esteira de Implantação Contínua (CD).
+A distribuição dos componentes entre essas sub-redes define quatro fluxos principais de comunicação, todos representados na Figura~\ref{fig:arquitetura}. O \textbf{fluxo de entrada} percorre os clientes (aplicativo Flutter e painel Angular) até o CloudFront, que provê HTTPS e encaminha o tráfego à instância EC2 por meio do recurso VPC Origins \cite{desardaEAvula2024}; a instância, localizada em sub-rede privada com saída, não é diretamente exposta à internet. O \textbf{fluxo de saída} da aplicação depende da instância NAT, localizada na sub-rede pública, para viabilizar o tráfego necessário à operação da instância. Optou-se pela instância NAT em detrimento do serviço gerenciado NAT Gateway devido às restrições orçamentárias do projeto: embora demande maior esforço de configuração inicial, essa alternativa reduz os custos operacionais em um cenário no qual as contas utilizadas não eram elegíveis ao plano gratuito (\textit{Free Tier}) da provedora, exigindo que os custos da infraestrutura fossem custeados diretamente pelos autores.
+
+O fluxo de dados restringe-se à comunicação entre a instância EC2 e o banco de dados relacional (RDS), serviço que permite escalabilidade e custo sob demanda \cite{awsRds}. O RDS está hospedado em sub-rede privada isolada, sem rota para a internet, e essa é a única comunicação com o banco, o que segue o princípio do menor privilégio \cite{Saltzer1975} e contribui para o isolamento e a segurança contra acessos indevidos.
+
+O fluxo de implantação percorre a esteira de entrega contínua, representada à esquerda do diagrama. O GitHub Actions autentica-se na AWS por meio de OpenID Connect (OIDC) sem chaves de acesso estáticas no repositório, publica a imagem da aplicação no Elastic Container Registry (ECR) e engatilha o deploy na instância EC2 por meio do AWS Systems Manager (SSM).
+
+Além dos serviços de rede, computação, banco de dados e entrega contínua, outros serviços da AWS apoiam a operação e a segurança da aplicação, conforme ilustrado na Figura~\ref{fig:arquitetura}: o Amazon SES para disparo de e-mails; o Amazon Secrets Manager para gestão de segredos de acesso ao banco de dados e chaves criptográficas; e o Amazon Identity and Access Management (IAM) para gestão de permissões.
 
 \section{Integração Contínua e Implantação Contínua (CI/CD)}
 
@@ -91,8 +105,11 @@ Durante o início do processo de planejamento do projeto, foi necessário escolh
 \section{Aplicativo Móvel (Front-End)}
 
 O front-end do IF Ride foi desenvolvido utilizando o framework Flutter, um kit de desenvolvimento multiplataforma mantido pela Google, que permite a criação de aplicações nativas para dispositivos Android e iOS a partir de uma única base de código. A escolha do Flutter fundamenta-se na sua capacidade de acelerar o desenvolvimento, garantir consistência visual entre plataformas e facilitar a manutenção do aplicativo ao longo do tempo.
+
 A escolha da abordagem multiplataforma se justifica pelo contexto do projeto: a equipe é composta por dois integrantes, sendo um deles dedicado majoritariamente ao servidor e à infraestrutura, enquanto a comunidade acadêmica do Câmpus Urutaí utiliza dispositivos de ambos os sistemas operacionais. Manter duas bases de código nativas exigiria duplicar a implementação de cada funcionalidade, o que seria inviável para o prazo e a equipe disponíveis.
+
 No contexto deste projeto, o aplicativo móvel atua como a camada de apresentação do sistema, sendo responsável pela interação direta com o usuário, coleta de dados de entrada e exibição das informações processadas pelo servidor. Todas as regras críticas de negócio, validações de segurança e controle de estados sensíveis são centralizadas no back-end, evitando que decisões relevantes sejam tomadas no cliente, o que contribui para a integridade e confiabilidade do sistema.
+
 A Tabela~\ref{tab:tecnologias-mobile} apresenta os principais pacotes utilizados no aplicativo, declarados no arquivo de manifesto \textit{pubspec.yaml}, juntamente com a justificativa de cada escolha.
 
 \begin{table}[H]
@@ -145,6 +162,7 @@ Para o gerenciamento de estado foi adotado o GetX \cite{getx}, estruturado em tr
 \end{enumerate}
 
 Um exemplo da integração desses pilares é o controle de acesso inicial do aplicativo. O estado de autenticação é representado por três valores: carregando, autenticado e não autenticado. Um componente observa esse estado e decide qual tela exibir: um indicador de carregamento enquanto a sessão salva é verificada, a tela principal quando o usuário está autenticado ou a tela de login caso contrário. Como o estado é observável, qualquer alteração na sessão, inclusive um encerramento automático por expiração do token, redireciona o usuário imediatamente, sem que cada tela precise tratar esse caso individualmente.
+
 O GetX foi escolhido em detrimento de alternativas como o Provider ou o padrão BLoC (\textit{Business Logic Component}) por reunir em uma única biblioteca os três aspectos citados, que, nas alternativas, exigiriam a combinação de pacotes distintos, e por demandar menos código estrutural, característica relevante para uma equipe reduzida.
 
 \subsection{Comunicação com o Servidor}
@@ -154,6 +172,7 @@ O aplicativo se comunica com o servidor por dois canais distintos, que correspon
 \subsubsection{Consumo da API REST}
 
 As requisições à API REST são realizadas com o pacote \textit{http}. Cada serviço do aplicativo agrupa as operações de um recurso da API, como autenticação, caronas, participantes, veículos e solicitações de motorista, e anexa automaticamente o token JWT ao cabeçalho \textit{Authorization} de cada requisição. As respostas em JSON são convertidas nos modelos descritos anteriormente, e as respostas paginadas da API são lidas a partir do campo que contém a lista de resultados. Datas e horários são enviados ao servidor no formato ISO 8601 em UTC e convertidos para o fuso horário local do dispositivo somente no momento da exibição, evitando divergências de horário entre motorista e passageiro. O endereço da API não é fixo no código-fonte, sendo informado no momento da compilação, o que permite gerar versões do aplicativo apontando para o ambiente local de desenvolvimento ou para o ambiente em nuvem sem qualquer alteração no código.
+
 O tratamento de erros foi centralizado para refletir de forma fiel as respostas do servidor. As mensagens de erro enviadas pela API são extraídas do corpo da resposta e exibidas ao usuário, em vez de mensagens genéricas, e alguns códigos de estado recebem tratamento específico:
 
 \begin{enumerate}
@@ -165,6 +184,7 @@ O tratamento de erros foi centralizado para refletir de forma fiel as respostas 
 \subsubsection{Comunicação em Tempo Real}
 
 O módulo de mensagens utiliza o protocolo STOMP (\textit{Simple Text Oriented Messaging Protocol}) sobre a conexão \textit{WebSocket} disponibilizada pelo servidor \cite{stomp2012}. No aplicativo, foi utilizado o pacote \textit{stomp\_dart\_client}, e o token JWT é enviado durante o \textit{handshake} da conexão para que o servidor identifique o usuário. Após conectado, o aplicativo se inscreve em uma fila privada do usuário, por onde recebe as mensagens destinadas a ele, e envia suas mensagens a um destino de aplicação do servidor.
+
 Para o funcionamento confiável do chat, algumas estratégias foram implementadas no cliente:
 
 \begin{enumerate}
@@ -177,6 +197,7 @@ Para o funcionamento confiável do chat, algumas estratégias foram implementada
 \subsection{Segurança no Aplicativo}
 
 Embora as decisões de segurança sejam tomadas pelo servidor, o aplicativo também adota medidas para proteger os dados mantidos no dispositivo e para não exibir permissões que o usuário não possui. O token de autenticação e os dados mínimos da sessão são armazenados com o pacote \textit{flutter\_secure\_storage} \cite{flutterSecureStorage}. Dessa forma, o token não fica exposto em arquivos de preferências comuns, acessíveis em dispositivos comprometidos.
+
 Além do armazenamento, foram implementados os seguintes mecanismos:
 
 \begin{enumerate}
@@ -189,12 +210,15 @@ Além do armazenamento, foram implementados os seguintes mecanismos:
 \subsection{Testes do Aplicativo}
 
 No IF Ride, foram desenvolvidos testes de unidade e de \textit{widget} \cite{flutterTesting}, totalizando 151 casos de teste executados com sucesso.
+
 Os testes de unidade verificam a conversão dos modelos a partir das respostas da API, incluindo respostas com campos ausentes, a extração e classificação das mensagens de erro do servidor e as regras do formulário de criação de caronas, como a formatação de horários enviada à API e os limites da quantidade de passageiros.
+
 Os testes de \textit{widget} foram direcionados à responsividade da interface, um dos principais desafios em aplicações móveis devido à variedade de tamanhos de tela. Foram definidos 21 cenários, que abrangem as telas e as principais janelas de diálogo do aplicativo, cada um executado em quatro configurações de dispositivo simuladas: uma tela pequena de 320$\times$568 pixels, uma tela de 360$\times$640 pixels com a fonte do sistema ampliada em 130\%, a mesma tela com o teclado virtual aberto e o dispositivo na orientação horizontal, totalizando 84 testes. Para que os testes não dependam do servidor, as respostas da API são simuladas com dados propositalmente longos, como nomes extensos e descrições de veículos, e o teste falha caso ocorra um estouro de layout (\textit{overflow}), isto é, quando o conteúdo de um componente excede o espaço disponível na tela, indicando o arquivo e a linha do código responsável. Essa abordagem permitiu identificar e corrigir problemas de layout que dificilmente seriam percebidos em testes manuais realizados em um único aparelho.
 
 \section{Painel Administrativo Web (Front-End em Angular)}
 
 Além do aplicativo móvel, o IF Ride conta com um painel administrativo web desenvolvido em Angular, uma aplicação de página única (\textit{Single Page Application} -- SPA) voltada à gestão das atividades administrativas do sistema. O painel consome a mesma API REST \textit{stateless} utilizada pelo aplicativo Flutter, autenticando-se com tokens JWT e restringindo o acesso às rotas e funcionalidades conforme o papel de Administrador.
+
 As principais funcionalidades do painel são:
 \begin{enumerate}
     \item \textbf{Gestão de solicitações de motorista}: listagem paginada de candidaturas, visualização dos dados do candidato e ações de aprovação ou rejeição com registro de justificativa, alterando o papel do usuário e o status da solicitação;

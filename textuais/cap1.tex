@@ -1,5 +1,38 @@
 \chapter{Introdução} \label{introducao}
 
+\section{Câmpus}
+
+O IF Goiano - Câmpus Urutaí é uma instituição de ensino localizada na zona rural do município de Urutaí, instalada em uma área de 512 hectares na região da Estrada de Ferro, no sudeste do Estado de Goiás \cite{ifgoiano2024}. Ao longo de sua história, o câmpus tem desempenhado um papel fundamental na democratização do acesso à educação técnica, profissional e superior, contribuindo para o desenvolvimento regional e para a formação de profissionais qualificados que atendem às demandas do mercado local.
+
+\section{Principais desafios}
+
+Uma das principais dificuldades enfrentadas pelos estudantes e servidores do Instituto Federal Goiano, especialmente no Câmpus Urutaí, refere-se à sua localização geográfica em área rural \cite{ifgoiano2024}, caracterizada pelo acesso limitado a opções de transporte privado e pela distância significativa dos centros urbanos.
+
+A ausência de transporte público nessa região, aliada ao fato de que as cidades do entorno possuem baixa população e também carecem desse serviço, dificulta o deslocamento intermunicipal. Como consequência, o fluxo estudantil é suprido por linhas privadas fretadas, mediadas por meio de associações estudantis. O instituto recebe estudantes principalmente das cidades listadas na Tabela~\ref{tab:populacao_cidades}, com suas respectivas populações estimadas para 2026 \cite{ibgeCidades2026} e distâncias aproximadas.
+
+O perfil socioeconômico dos discentes, marcado por situações de vulnerabilidade, evidencia a dependência dessas linhas de fretamento para a permanência no curso, o que levou a instituição a implementar políticas de assistência estudantil voltadas ao transporte \cite{rosa2016, silva2024}. A própria instituição reconhece essa realidade ao definir, em seus editais, que o auxílio-transporte é destinado a alunos em ``situação de vulnerabilidade socioeconômica'' \cite{ifgoiano2018}.
+
+\begin{table}[htb]
+    \centering
+    \caption{População estimada (2026) e distância rodoviária até o Câmpus Urutaí das principais cidades de origem dos estudantes}
+    \label{tab:populacao_cidades}
+        \begin{tabular}{lrr}
+            \toprule
+            \textbf{Cidade} & \textbf{População estimada} & \textbf{Distância rodoviária (km)} \\
+            \midrule
+            Pires do Rio        & 33.974 & 27 \\
+            Ipameri             & 26.282 & 33 \\
+            Orizona             & 17.177 & 45 \\
+            Urutaí              & 3.733  & 3  \\
+            Santa Cruz de Goiás & 2.933  & 45 \\
+            \bottomrule
+        \end{tabular}
+        
+    \fonte{Elaboração própria (2026), com dados populacionais do \citeonline{ibgeCidades2026} e distâncias estimadas via mapas rodoviários (Google Maps/DNIT).}
+\end{table}
+
+A situação do transporte no câmpus apresenta-se como um desafio significativo. Devido aos custos elevados do transporte intermunicipal fretado, estudantes em situação de vulnerabilidade socioeconômica são diretamente impactados. Diante disso, muitas pessoas recorrem a caronas oferecidas por outros estudantes ou servidores. Embora essa prática represente uma alternativa viável, a falta de um canal estruturado de mediação traz desafios, como a falta de visibilidade das vagas ofertadas e a necessidade de uma rede de contatos para a descoberta das caronas (por parte do passageiro) e para a gestão do ciclo de vida da viagem (por parte do motorista).
+
 \section{Contextualização e Problema de Pesquisa}
 
 O acesso à educação em regiões rurais frequentemente esbarra em barreiras logísticas significativas. No contexto do Instituto Federal Goiano -- Câmpus Urutaí, a ausência de transporte público intermunicipal e a distância dos centros urbanos impõem desafios diários à comunidade acadêmica (estudantes do ensino médio, técnico, superior e servidores). A dependência de linhas privadas de fretamento, mediadas por associações estudantis, embora supra parte da demanda, não resolve o problema de alunos que necessitam de deslocamento em horários alternativos ou que não conseguem arcar com os custos fixos.
@@ -18,7 +51,7 @@ Desenvolver uma plataforma composta por aplicação móvel e painel web (IF Ride
 \item Modelar e implementar um banco de dados relacional que suporte o ciclo de vida das caronas, o controle de vagas e o histórico de auditoria.
 \item Desenvolver o aplicativo móvel (\textit{Flutter}) para passageiros e motoristas, e o painel web administrativo (\textit{Angular}), incluindo o fluxo de validação documental de motoristas pelos administradores.
 \item Implementar a segurança do \textit{back-end} por meio de autenticação via JSON Web Token (JWT), controle de acesso baseado em papéis (RBAC) e mecanismos de mitigação de abusos (\textit{Rate Limiting}).
-\item Aplicar criptografia autenticada simétrica para dados em repouso, combinando o modo determinístico (AES-SIV) para campos sujeitos à busca por igualdade e o modo probabilístico (AES-GCM) para dados de alto sigilo.
+\item Aplicar criptografia autenticada simétrica para dados em repouso, combinando o modo determinístico (\textit{AES-SIV}) para campos sujeitos à busca por igualdade e o modo probabilístico (AES-GCM) para dados de alto sigilo.
 \item Desenvolver um canal de comunicação bidirecional em tempo real via \textit{WebSocket} para viabilizar o contato entre motorista e passageiro sem a exposição compulsória de números de telefone.
 \item Provisionar a infraestrutura em nuvem (Amazon Web Services -- AWS) utilizando práticas de \textit{Infrastructure as Code} (IaC) com foco em isolamento de rede.
 \item Validar a segurança e as regras de negócio do sistema por meio de testes de integração automatizados e inspeção arquitetural.
