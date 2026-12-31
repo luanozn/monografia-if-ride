@@ -1,6 +1,134 @@
 \appendix
 
-\chapter[Apêndice - IMAGENS E MODELOS DE CORES]{Imagens e modelos de cores} \label{sec:modeloscores}
-%\setlength{\afterchapskip}{-\baselineskip}
+\chapter[Apêndice - Regras de Negócio Complementares]{Regras de Negócio Complementares} \label{apendice:rn-complementares}
+
+As regras a seguir são invariantes de autorização, guardas de estado e regras de ciclo de vida que não representam decisões de engenharia diferenciadas; são mantidas em apêndice para rastreabilidade completa do catálogo.
+
+{\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.4cm-2\tabcolsep-2\arrayrulewidth\relax}|}
+    \caption{Regras de negócio complementares do sistema}
+    \label{tab:rn-complementares} \\
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endfirsthead
+    \multicolumn{2}{c}{\textbf{Tabela \thetable} -- Regras de negócio complementares (continuação)} \\[4pt]
+    \hline
+    \textbf{ID} & \textbf{Regra} \\
+    \hline
+    \endhead
+    \hline
+    \multicolumn{2}{r}{\textit{Continua na próxima página}} \\
+    \endfoot
+    \hline
+    \multicolumn{2}{@{}l@{}}{\footnotesize Fonte: Elaboração própria (2026).} \\
+    \endlastfoot
+
+    \multicolumn{2}{|l|}{\textbf{Módulo de Autenticação}} \\
+    \hline
+    RN-AUTH-01 & O documento de identidade informado no cadastro deve ser válido segundo as regras oficiais do país. \\
+    \hline
+    RN-AUTH-04 & Usuários com conta excluída não podem autenticar-se. \\
+    \hline
+
+    \multicolumn{2}{|l|}{\textbf{Módulo de Administração}} \\
+    \hline
+    RN-ADMIN-01 & Apenas administradores podem gerenciar administradores. \\
+    \hline
+    RN-ADMIN-02 & Um administrador não pode excluir a própria conta pelo fluxo administrativo; para isso deve utilizar o fluxo genérico de exclusão da própria conta. \\
+    \hline
+    RN-ADMIN-04 & A promoção de um usuário que já é administrador é idempotente. \\
+    \hline
+
+    \multicolumn{2}{|l|}{\textbf{Módulo de Motorista}} \\
+    \hline
+    RN-DRIVER-01 & A solicitação só pode ser feita pelo próprio usuário autenticado. \\
+    \hline
+    RN-DRIVER-02 & Um usuário pode ter no máximo uma solicitação em estado pendente ou aprovado. \\
+    \hline
+    RN-DRIVER-04 & Apenas solicitações pendentes podem ser aprovadas ou rejeitadas. \\
+    \hline
+    RN-DRIVER-05 & A validade da CNH deve ser posterior à data da solicitação. \\
+    \hline
+    RN-DRIVER-07 & A rejeição exige justificativa textual, que é devolvida ao solicitante. \\
+    \hline
+    RN-DRIVER-10 & Apenas o dono da solicitação pode excluí-la. \\
+    \hline
+    RN-DRIVER-11 & Um usuário que já possui o papel de motorista não pode solicitar novamente. \\
+    \hline
+    RN-DRIVER-12 & Um usuário cuja solicitação foi rejeitada pode apresentar nova solicitação. \\
+    \hline
+
+    \multicolumn{2}{|l|}{\textbf{Módulo de Veículo}} \\
+    \hline
+    RN-VEHICLE-02 & Apenas o próprio motorista pode cadastrar veículos para si. \\
+    \hline
+    RN-VEHICLE-03 & A consulta de veículos é permitida ao próprio motorista e a administradores. \\
+    \hline
+
+    \multicolumn{2}{|l|}{\textbf{Módulo de Carona}} \\
+    \hline
+    RN-RIDE-01 & O veículo informado deve pertencer ao motorista que oferta a carona. \\
+    \hline
+    RN-RIDE-02 & A data e hora de partida devem estar no futuro. \\
+    \hline
+    RN-RIDE-03 & O número de vagas ofertadas não pode exceder a capacidade do veículo. \\
+    \hline
+    RN-RIDE-05 & A oferta recorrente exige dia da semana e horário de partida. \\
+    \hline
+    RN-RIDE-06 & O início da carona é permitido apenas a partir de trinta minutos antes do horário de partida planejado. \\
+    \hline
+    RN-RIDE-08 & A finalização exige que a carona esteja em andamento e que o horário de partida já tenha sido atingido. \\
+    \hline
+    RN-RIDE-09 & O cancelamento é permitido apenas em caronas agendadas ou lotadas, nunca em andamento ou finalizadas. \\
+    \hline
+    RN-RIDE-10 & O cancelamento cancela todas as participações ativas e bloqueia o chat da carona para novas mensagens. \\
+    \hline
+    RN-RIDE-13 & O cancelamento de uma carona recorrente também gera automaticamente nova oferta para a semana seguinte, a menos que a recorrência tenha sido desativada. \\
+    \hline
+    RN-RIDE-14 & A desativação de recorrência exige que a carona seja de fato recorrente e não esteja finalizada nem cancelada. \\
+    \hline
+
+    \multicolumn{2}{|l|}{\textbf{Módulo de Participação}} \\
+    \hline
+    RN-PARTICIPANT-01 & A carona deve estar agendada, com vaga disponível e partida no futuro, para receber solicitações. \\
+    \hline
+    RN-PARTICIPANT-02 & O passageiro não pode ter mais de uma solicitação ativa (pendente ou aceita) para a mesma carona. \\
+    \hline
+    RN-PARTICIPANT-03 & O motorista não pode solicitar vaga na própria carona. \\
+    \hline
+    RN-PARTICIPANT-05 & Quando a carona define pontos de embarque, o ponto informado deve estar entre eles; quando não define, o campo é opcional. \\
+    \hline
+    RN-PARTICIPANT-07 & O cancelamento de uma participação aceita devolve a vaga; quando a carona estava lotada, ela retorna ao estado agendada. \\
+    \hline
+    RN-PARTICIPANT-11 & O cancelamento é permitido apenas antes do horário de partida, para participações que não estejam rejeitadas nem canceladas, e em caronas que não estejam em andamento, finalizadas ou canceladas. \\
+    \hline
+    RN-PARTICIPANT-12 & O cancelamento de uma participação aceita bloqueia o chat correspondente. \\
+    \hline
+    RN-PARTICIPANT-13 & Apenas o passageiro dono da participação pode cancelá-la; apenas o motorista da carona pode aceitar ou rejeitar. \\
+    \hline
+
+    \multicolumn{2}{|l|}{\textbf{Módulo de Comunicação}} \\
+    \hline
+    RN-CHAT-01 & A troca de mensagens e a consulta ao histórico são restritas ao motorista da carona e ao passageiro com participação aceita. \\
+    \hline
+    RN-CHAT-03 & A conversa entre motorista e passageiro é criada no momento do aceite da solicitação de vaga. \\
+    \hline
+    RN-CHAT-04 & Existe no máximo uma conversa por par (motorista, passageiro) em uma carona. \\
+    \hline
+    RN-CHAT-06 & A marcação de leitura é restrita ao destinatário original da mensagem; o sistema não revela a existência de mensagens a terceiros. \\
+    \hline
+
+    \multicolumn{2}{|l|}{\textbf{Módulo de Auditoria}} \\
+    \hline
+    RN-AUDIT-03 & Toda ação administrativa e toda revelação de dado sensível é registrada em auditoria. \\
+    \hline
+    RN-AUDIT-04 & O autor da ação é sempre identificado no registro de auditoria. \\
+    \hline
+\end{longtable}
+}
+
 
 
